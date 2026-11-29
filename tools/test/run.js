@@ -496,6 +496,28 @@ function ornekDurum(tema) {
   });
   kosulUi('Dokunma hedefleri en az 44 px', a11y.length === 0, a11y.slice(0, 3).join(' · '));
 
+  /* ---- Gezinme: büyük başlık, sade üst çubuk, bölüm etiketi ---- */
+  const gz = await sayfa.evaluate(async () => {
+    const o = {}, gizli = (s) => DA.$(s).hidden;
+    location.hash = 'hesapla'; DA.render(false); window.scrollTo(0, 0); window.dispatchEvent(new Event('scroll'));
+    o.ana = [(document.querySelector('#app .buyuk-bas') || {}).textContent, document.body.classList.contains('buyuk-baslik'),
+      document.body.classList.contains('kaydi'), gizli('#gearBtn'), gizli('#searchBtn'),
+      getComputedStyle(document.querySelector('#app .sect')).textTransform].join('|');
+    /* kaydırınca küçük başlık gelir */
+    document.body.style.minHeight = '3000px'; window.scrollTo(0, 200); window.dispatchEvent(new Event('scroll'));
+    o.kaydir = document.body.classList.contains('kaydi');
+    window.scrollTo(0, 0); window.dispatchEvent(new Event('scroll')); document.body.style.minHeight = '';
+    location.hash = 'hesapla/enerji'; DA.render(false);
+    o.alt = [!!document.querySelector('#app .buyuk-bas'), document.body.classList.contains('buyuk-baslik'), gizli('#gearBtn'), gizli('#searchBtn')].join('|');
+    location.hash = 'menu'; DA.render(false);
+    o.liste = gizli('#gearBtn') + '|' + gizli('#searchBtn');
+    return o;
+  });
+  uiEkle('Ana sekme: büyük başlık, ayarlar ve arama var, bölüm etiketi büyük harf', 'Hesaplayıcılar|true|false|false|false|uppercase', gz.ana);
+  uiEkle('Ana sekme: kaydırınca küçük başlık', true, gz.kaydir);
+  uiEkle('Alt ekran: büyük başlık yok, ayarlar ve arama yok', 'false|false|true|true', gz.alt);
+  uiEkle('Tek düzeyli liste: ayarlar yok, arama var', 'true|false', gz.liste);
+
   /* ---- Görsel düzen (cila geçişi) ----
      Kilo grafiği ekseni elle: 78 ve 74,9 kg, hedef 68 → 68–78, pay 10 × 0,2 = 2 →
        66–80 (14 kg) / 3 = 4,67 → yuvarlak adım 5 → 65, 70, 75, 80.

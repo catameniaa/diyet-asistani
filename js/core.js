@@ -640,6 +640,9 @@
     return { parts: path.split('/').filter(Boolean).map(decodeURIComponent), q: new URLSearchParams(i >= 0 ? h.slice(i + 1) : '') };
   }
   DA.go = (p) => { location.hash = '#/' + p; };
+  const ANA_SEKME = ['ana', 'hesapla', 'besin', 'danisan', 'referans'];
+  const baslikKaydir = () => document.body.classList.toggle('kaydi', window.scrollY > 34);
+  window.addEventListener('scroll', baslikKaydir, { passive: true });
   let _sonAdres = null;
   DA.render = (keepScroll) => {
     const { parts, q } = parseHash();
@@ -667,8 +670,19 @@
     back.hidden = !out.back;
     back.dataset.to = out.back || '';
     DA.$$('#tabs a').forEach((a) => a.classList.toggle('on', a.dataset.tab === (out.tab || root)));
-    DA.$('#gearBtn').hidden = root === 'daha';
-    DA.$('#searchBtn').hidden = root === 'ara';
+    /* Üst çubuk sade: ayarlar yalnız beş ana sekmede, arama ana sekmelerde
+       ve tek düzeyli listelerde. Alt ekranlarda geri + başlık + (varsa)
+       favori kalır; önceden üç simge başlığı "Enerji ihtiyacı & …" diye
+       kesiyordu. */
+    const anaSekme = parts.length <= 1 && ANA_SEKME.indexOf(root) >= 0;
+    DA.$('#gearBtn').hidden = !anaSekme;
+    DA.$('#searchBtn').hidden = root === 'ara' || parts.length > 1;
+    /* Büyük başlık (iOS): ana sekmelerde içeriğin başında büyük yazılır,
+       üst çubuktaki küçük başlık kaydırınca belirir. Ekran okuyucu için asıl
+       başlık üst çubuktaki h1; büyük olan yalnız görsel (aria-hidden). */
+    document.body.classList.toggle('buyuk-baslik', anaSekme);
+    if (anaSekme && out.title) app.insertAdjacentHTML('afterbegin', '<div class="buyuk-bas" aria-hidden="true">' + DA.esc(out.title) + '</div>');
+    baslikKaydir();
     const fb = DA.$('#favBtn');
     fb.hidden = !out.fav;
     if (out.fav) {
