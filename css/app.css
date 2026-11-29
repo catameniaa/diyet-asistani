@@ -29,15 +29,23 @@
   --ok:#1d6f46; --ok-bg:#e1f1e7; --warn:#834a00; --warn-bg:#fdeed2; --bad:#b3261e; --bad-bg:#fde6e3; --info:#1a5fb4; --info-bg:#e4edfa;
   --grad-a:#ff6b25; --grad-b:#ff8a36;
   --grad:linear-gradient(135deg,var(--grad-b) 0%,var(--grad-a) 100%);
-  /* Ana sayfa kahraman kartı iki temada da koyu: referanstaki gösterge
-     kartı; açık temada sayfanın tek koyu yüzeyi olarak öne çıkar. */
-  --hero-a:#2b1d15; --hero-b:#1c140f; --hero-c:#120d0a;
+  /* Ana sayfa kahraman kartı temaya uyar. Önceden iki temada da koyuydu
+     (referanstaki gösterge kartı); açık temada sayfanın içine düşmüş koyu
+     bir blok gibi durup iki temayı karışık gösteriyordu. Kasım 2026, Dyt.
+     Can Bayramoğlu'nun onayıyla açık temada krem yüzey. */
+  --hero-a:#fffaf6; --hero-b:#fff3ea; --hero-c:#fbe9dc;
   --hero:radial-gradient(130% 90% at 0% 0%,var(--hero-a) 0%,var(--hero-b) 55%,var(--hero-c) 100%);
-  --hero-kenar:rgba(255,170,120,.16);
+  --hero-kenar:rgba(168,63,12,.16);
+  --hero-ink:#1a120d; --hero-ink-2:#3d2f27; --hero-mute:#6e625b; --hero-yuzey:rgba(80,52,36,.05); --hero-cizgi:rgba(80,52,36,.12);
+  --hero-iz:rgba(80,52,36,.10); --hero-vurgu:#a83f0c; --hero-gun:#ffffff;
   --cam:rgba(250,246,243,.82); --parlak:rgba(255,255,255,.85);
-  --parilti:rgba(255,107,37,.30);
+  /* Parıltı kaldırıldı: turuncu hale klinik bir araçta oyun arayüzü havası
+     veriyordu. Değişken duruyor ki okuyan kurallar bozulmasın. */
+  --parilti:transparent;
+  /* Zemin dokusu: degradede bantlaşmayı kırar; kartların altında kalır */
+  --doku:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.31 0 0 0 0 0.2 0 0 0 0 0.14 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --zemin-tepe:#ffe9dc; --zemin-kose:rgba(255,107,37,.10); --zemin-ust:#faf6f3; --zemin-alt:#f3ece6;
-  --zemin:radial-gradient(110% 55% at 50% -14%,var(--zemin-tepe) 0%,transparent 62%),
+  --zemin:var(--doku),radial-gradient(110% 55% at 50% -14%,var(--zemin-tepe) 0%,transparent 62%),
     radial-gradient(80% 50% at 110% 105%,var(--zemin-kose) 0%,transparent 70%),
     linear-gradient(180deg,var(--zemin-ust) 0%,var(--zemin-alt) 100%);
   /* Kart yüzeyinin sol üstündeki ılık ışık: referanstaki katmanlı his */
@@ -86,8 +94,11 @@
     --grad-a:#ff6b25; --grad-b:#ff8a36;
     --hero-a:#2b1d15; --hero-b:#1c140f; --hero-c:#120d0a;
     --hero-kenar:rgba(255,170,120,.14);
+    --hero-ink:#ffffff; --hero-ink-2:#e9e1dc; --hero-mute:#bdb4ae; --hero-yuzey:rgba(255,255,255,.06); --hero-cizgi:rgba(255,255,255,.10);
+    --hero-iz:rgba(255,255,255,.09); --hero-vurgu:#ff8a4a; --hero-gun:#241a14;
     --cam:rgba(16,12,10,.74); --parlak:rgba(255,255,255,.05);
-    --parilti:rgba(255,107,37,.45);
+    --parilti:transparent;
+    --doku:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.93 0 0 0 0 0.88 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     --zemin-tepe:#2b1409; --zemin-kose:rgba(255,107,37,.07); --zemin-ust:#0f0b09; --zemin-alt:#0a0807;
     --kart-isik:radial-gradient(120% 70% at 0% 0%,rgba(255,138,54,.07) 0%,transparent 60%);
     --iz:rgba(255,255,255,.08);
@@ -105,8 +116,11 @@
   --grad-a:#ff6b25; --grad-b:#ff8a36;
   --hero-a:#2b1d15; --hero-b:#1c140f; --hero-c:#120d0a;
   --hero-kenar:rgba(255,170,120,.14);
+  --hero-ink:#ffffff; --hero-ink-2:#e9e1dc; --hero-mute:#bdb4ae; --hero-yuzey:rgba(255,255,255,.06); --hero-cizgi:rgba(255,255,255,.10);
+  --hero-iz:rgba(255,255,255,.09); --hero-vurgu:#ff8a4a; --hero-gun:#241a14;
   --cam:rgba(16,12,10,.74); --parlak:rgba(255,255,255,.05);
-  --parilti:rgba(255,107,37,.45);
+  --parilti:transparent;
+  --doku:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.93 0 0 0 0 0.88 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --zemin-tepe:#2b1409; --zemin-kose:rgba(255,107,37,.07); --zemin-ust:#0f0b09; --zemin-alt:#0a0807;
   --kart-isik:radial-gradient(120% 70% at 0% 0%,rgba(255,138,54,.07) 0%,transparent 60%);
   --iz:rgba(255,255,255,.08);
@@ -172,7 +186,7 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stro
 /* Turuncu dairenin içindeki "+" koyu: beyaz #FF6B25 üstünde 2,9:1 */
 .hizli,.fab{position:fixed;right:calc(12px + var(--safe-r));bottom:calc(var(--alt) + (var(--tabh) - var(--yuvarlak)) / 2);width:var(--yuvarlak);height:var(--yuvarlak);
   border-radius:50%;background:var(--grad);color:var(--pri-ink);border:0;
-  box-shadow:0 0 0 5px rgba(255,107,37,.12),0 10px 28px var(--parilti),inset 0 1px 0 rgba(255,255,255,.35);
+  box-shadow:var(--sh-2),inset 0 1px 0 rgba(255,255,255,.35);
   display:flex;align-items:center;justify-content:center;z-index:21;cursor:pointer;transition:transform .12s ease}
 .hizli[hidden]{display:none}
 .hizli svg.i,.fab svg.i{width:28px;height:28px;stroke-width:2.3}
@@ -205,45 +219,45 @@ p,.ea,.li .s,.note,.muted.small{text-wrap:pretty}
    ortada yarım daire gösterge, altında simgeli üç kutu; altında ayrı bir
    "son 7 gün" kartı. İki temada da koyu. */
 .hero{margin-bottom:14px}
-.hero-kart{position:relative;overflow:hidden;background:var(--hero);color:#fff;border:1px solid var(--hero-kenar);border-radius:var(--r-l);padding:18px 18px 16px;box-shadow:var(--sh-2),inset 0 1px 0 rgba(255,255,255,.07)}
+.hero-kart{position:relative;overflow:hidden;background:var(--hero);color:var(--hero-ink);border:1px solid var(--hero-kenar);border-radius:var(--r-l);padding:18px 18px 16px;box-shadow:var(--sh-2),inset 0 1px 0 rgba(255,255,255,.07)}
 .hero-kart+.hero-kart{margin-top:12px}
-.hero-kart::after{content:"";position:absolute;left:50%;top:44px;width:260px;height:160px;margin-left:-130px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,107,37,.20),rgba(255,107,37,0));pointer-events:none}
+.hero-kart::after{content:"";position:absolute;left:50%;top:44px;width:260px;height:160px;margin-left:-130px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,107,37,.08),rgba(255,107,37,0));pointer-events:none}
 .hero .ust{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;position:relative;z-index:1}
-.hero .hi{font-size:var(--t-sm);line-height:var(--lh-sm);color:#cfc6c0;font-weight:500}
-.hero h2{font-size:var(--t-lg);line-height:var(--lh-lg);letter-spacing:var(--ls-lg);font-weight:700;margin:1px 0 0;color:#fff}
-.hero .tarih{flex:none;font-size:var(--t-xs);line-height:1;font-weight:650;color:#e9e1dc;padding:7px 10px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.hero .hi{font-size:var(--t-sm);line-height:var(--lh-sm);color:var(--hero-mute);font-weight:500}
+.hero h2{font-size:var(--t-lg);line-height:var(--lh-lg);letter-spacing:var(--ls-lg);font-weight:700;margin:1px 0 0;color:var(--hero-ink)}
+.hero .tarih{flex:none;font-size:var(--t-xs);line-height:1;font-weight:650;color:var(--hero-ink-2);padding:7px 10px;border-radius:99px;background:var(--hero-yuzey);border:1px solid var(--hero-cizgi)}
 .hero .gosterge{display:flex;justify-content:center;margin:6px 0 2px;position:relative;z-index:1}
-.hero .halka{--iz:rgba(255,255,255,.09);color:#fff}
-.hero .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:10px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08);position:relative;z-index:1}
-.hero .stat{min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-height:44px;padding:4px 2px;border-radius:12px;color:#fff;text-decoration:none}
-.hero .stat:active{background:rgba(255,255,255,.06)}
-.hero .stat svg.i{width:19px;height:19px;color:var(--grad-b);margin-bottom:2px}
+.hero .halka{--iz:var(--hero-iz);color:var(--hero-ink)}
+.hero .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:10px;padding-top:12px;border-top:1px solid var(--hero-cizgi);position:relative;z-index:1}
+.hero .stat{min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-height:44px;padding:4px 2px;border-radius:12px;color:var(--hero-ink);text-decoration:none}
+.hero .stat:active{background:var(--hero-yuzey)}
+.hero .stat svg.i{width:19px;height:19px;color:var(--hero-mute);margin-bottom:2px}
 .hero .stat b{order:2;display:block;font-family:var(--font-sayi);font-size:var(--t-xl);line-height:1.1;font-weight:650;letter-spacing:var(--ls-xl);font-variant-numeric:tabular-nums}
-.hero .stat span{order:3;font-size:var(--t-xs);line-height:1.25;color:#bdb4ae;display:block}
+.hero .stat span{order:3;font-size:var(--t-xs);line-height:1.25;color:var(--hero-mute);display:block}
 /* İş yükü olan kutu: değer turuncu ve kalın. Renge ek olarak kalınlık. */
-.hero .stat.uyari b{color:#ff8a4a;font-weight:800}
-.hero .stat.iyi b{color:#fff}
+.hero .stat.uyari b{color:var(--hero-vurgu);font-weight:800}
+.hero .stat.iyi b{color:var(--hero-ink)}
 
 /* Son 7 gün: referanstaki seri şeridi — günler ince çizgiyle bağlı
    daireler. Ölçüm girilen gün turuncu dolu; bugün halkalı. Altta o gün
    girilen ölçüm sayısı kadar nokta (en çok üç). Dokunulmaz: bilgi şeridi. */
 .seri-bas{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
 .seri-bas .ikon{width:44px;height:44px;border-radius:14px;flex:none;display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(160deg,rgba(255,138,54,.22),rgba(255,107,37,.06));border:1px solid rgba(255,138,54,.25);color:#ff8a4a}
-.seri-bas b{display:block;font-size:var(--t-md);line-height:1.3;color:#fff}
-.seri-bas small{display:block;font-size:var(--t-xs);line-height:1.35;color:#bdb4ae}
+  background:linear-gradient(160deg,rgba(255,138,54,.22),rgba(255,107,37,.06));border:1px solid rgba(255,138,54,.25);color:var(--hero-vurgu)}
+.seri-bas b{display:block;font-size:var(--t-md);line-height:1.3;color:var(--hero-ink)}
+.seri-bas small{display:block;font-size:var(--t-xs);line-height:1.35;color:var(--hero-mute)}
 .hafta{display:flex;justify-content:space-between;margin-top:14px;position:relative;z-index:1}
-.hafta::before{content:"";position:absolute;left:18px;right:18px;top:16px;height:2px;background:rgba(255,255,255,.10);border-radius:2px}
-.hafta .gun{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;color:#fff}
+.hafta::before{content:"";position:absolute;left:18px;right:18px;top:16px;height:2px;background:var(--hero-cizgi);border-radius:2px}
+.hafta .gun{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--hero-ink)}
 .hafta .gun b{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   font-family:var(--font-sayi);font-size:var(--t-sm);font-weight:700;font-variant-numeric:tabular-nums;
-  background:#241a14;border:1.5px solid rgba(255,255,255,.14);color:#e9e1dc}
-.hafta .gun[data-n]:not([data-n="0"]) b{background:var(--grad);border-color:transparent;color:var(--pri-ink);box-shadow:0 0 14px rgba(255,107,37,.45)}
-.hafta .gun.bugun b{outline:2px solid #ff8a4a;outline-offset:2px}
-.hafta .gun small{order:2;font-size:var(--t-xs);line-height:1.2;color:#bdb4ae}
-.hafta .gun.bugun small{color:#fff;font-weight:700}
+  background:var(--hero-gun);border:1.5px solid var(--hero-cizgi);color:var(--hero-ink-2)}
+.hafta .gun[data-n]:not([data-n="0"]) b{background:var(--grad);border-color:transparent;color:var(--pri-ink)}
+.hafta .gun.bugun b{outline:2px solid var(--hero-vurgu);outline-offset:2px}
+.hafta .gun small{order:2;font-size:var(--t-xs);line-height:1.2;color:var(--hero-mute)}
+.hafta .gun.bugun small{color:var(--hero-ink);font-weight:700}
 .hafta .gun i{order:3;display:flex;height:4px}
-.hafta .gun i::before{content:"";width:var(--nokta,0);height:4px;border-radius:2px;background:#ff8a4a}
+.hafta .gun i::before{content:"";width:var(--nokta,0);height:4px;border-radius:2px;background:var(--hero-vurgu)}
 
 /* Halka gösterge: oran (0–1) yay olarak, ortada değer. Yay rengi turuncu
    degrade ve hafif parıltılı; iz soluk. Boyut --boyut ile. "yarim":
@@ -258,10 +272,10 @@ p,.ea,.li .s,.note,.muted.small{text-wrap:pretty}
 .halka .orta small{font-size:var(--t-xs);color:var(--mute);margin-top:2px}
 .halka.yarim{width:var(--boyut);height:calc(var(--boyut) * .58)}
 .halka.yarim svg{transform:none}
-.halka.yarim .uc{fill:#fff;stroke:var(--grad-a);stroke-width:2.5;filter:drop-shadow(0 0 4px rgba(255,107,37,.7))}
+.halka.yarim .uc{fill:#fff;stroke:var(--grad-a);stroke-width:2.5}
 .halka.yarim .orta{inset:auto 0 0 0;height:70%;justify-content:flex-end;padding-bottom:2px}
 .halka.yarim .orta b{font-size:40px;line-height:1;font-weight:700;letter-spacing:-.03em}
-.hero .halka .orta small{color:#bdb4ae;font-size:var(--t-sm);margin-top:5px}
+.hero .halka .orta small{color:var(--hero-mute);font-size:var(--t-sm);margin-top:5px}
 .halka-satir{display:flex;align-items:center;gap:16px}
 .halka-satir>.grow .macros{text-align:left}
 
@@ -276,7 +290,7 @@ p,.ea,.li .s,.note,.muted.small{text-wrap:pretty}
 /* Referanstaki öğün kartı gibi sağ altta küçük yön oku */
 .tile::after{content:"";position:absolute;right:14px;bottom:14px;width:7px;height:7px;border-right:1.6px solid var(--mute);border-bottom:1.6px solid var(--mute);transform:rotate(-45deg);opacity:.7}
 .tile:active{transform:scale(.975);box-shadow:var(--sh-2)}
-.tile .ic{width:42px;height:42px;border-radius:14px;background:linear-gradient(160deg,rgba(255,138,54,.20),rgba(255,107,37,.05));border:1px solid var(--pri-line);color:var(--pri);display:flex;align-items:center;justify-content:center}
+.tile .ic{width:42px;height:42px;border-radius:14px;background:var(--card-2);border:1px solid var(--line);color:var(--ink-2);display:flex;align-items:center;justify-content:center}
 .tile .ic svg.i{width:22px;height:22px}
 .tile b{font-size:var(--t-md);line-height:var(--lh-md);font-weight:650;letter-spacing:-.01em}
 .tile span.d{font-size:var(--t-xs);line-height:var(--lh-xs);color:var(--mute);line-height:1.35;padding-right:14px}
@@ -295,7 +309,10 @@ p,.ea,.li .s,.note,.muted.small{text-wrap:pretty}
 .li .favbtn.on svg.i{fill:currentColor;filter:drop-shadow(0 0 6px var(--parilti))}
 .li .favbtn:active{background:var(--pri-soft)}
 .li.fav{background:linear-gradient(90deg,var(--pri-soft) 0,transparent 40%)}
-.li .ic{width:40px;height:40px;border-radius:13px;background:linear-gradient(160deg,rgba(255,138,54,.18),rgba(255,107,37,.04));border:1px solid var(--pri-line);color:var(--pri);display:flex;align-items:center;justify-content:center;flex:none}
+/* Simge kutuları nötr: her satırda turuncu kutu vardı, ekranda beş turuncu
+   öğe yan yana duruyor ve asıl eylem seçilemiyordu. Turuncu yalnız birincil
+   eylemde, seçili durumda ve kilit sayıda. */
+.li .ic{width:40px;height:40px;border-radius:13px;background:var(--card-2);border:1px solid var(--line);color:var(--ink-2);display:flex;align-items:center;justify-content:center;flex:none}
 .li .ic svg.i{width:21px;height:21px}
 /* Besin grubu simgesi: liste satırının solunda küçük kare */
 .li .ic.bg{width:38px;height:38px;border-radius:12px}
@@ -332,9 +349,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri-line
 /* düğmeler */
 /* Birincil düğme turuncu degrade, hafif parıltılı, hap biçimli. Metin
    rengi --pri-ink (koyu): degradenin iki ucunda da AA. */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:16px;border:0;background:var(--grad);color:var(--pri-ink);font-weight:700;cursor:pointer;text-decoration:none;font-size:var(--t-md);box-shadow:0 8px 22px rgba(255,107,37,.28),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .1s ease,filter .1s ease}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:16px;border:0;background:var(--grad);color:var(--pri-ink);font-weight:700;cursor:pointer;text-decoration:none;font-size:var(--t-md);box-shadow:var(--sh-1),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .1s ease,filter .1s ease}
 .btn:active{transform:scale(.985);filter:brightness(.94)}
-.btn.sec{background:var(--pri-soft);color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri-line)}
+/* İkincil düğme nötr: turuncu ton birincil eylemle yarışıyordu */
+.btn.sec{background:var(--card-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)}
 .btn.ghost{background:var(--card-2);color:var(--pri);border:1px solid var(--line-2);box-shadow:none}
 .btn.danger{background:var(--bad-bg);color:var(--bad);box-shadow:none}
 .btn.block{display:flex;width:100%}
@@ -411,7 +429,7 @@ input[type=checkbox], input[type=radio] { width: 24px; height: 24px; accent-colo
 /* min-width: tek rakamlı çip ("2") 42 px genişlikte kalıyordu; dokunma hedefi 44 px */
 .chip{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;border:1px solid var(--line-2);background:var(--card-2);color:var(--ink-2);padding:0 16px;border-radius:99px;font-size:var(--t-sm);font-weight:600;cursor:pointer;text-decoration:none;transition:background .14s,color .14s,box-shadow .14s}
 .chip svg.i{width:17px;height:17px}
-.chip.on{background:var(--grad);color:var(--pri-ink);border-color:transparent;box-shadow:0 6px 16px rgba(255,107,37,.3)}
+.chip.on{background:var(--grad);color:var(--pri-ink);border-color:transparent}
 .chip.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent;cursor:default}
 .chips.wrap{flex-wrap:wrap;overflow-x:visible}
 .chip.tag{cursor:pointer;user-select:none}
@@ -456,7 +474,7 @@ input[type=checkbox], input[type=radio] { width: 24px; height: 24px; accent-colo
 /* çubuklar */
 /* İlerleme çubuğu: ince iz, turuncu degrade dolgu ve hafif parıltı */
 .bar{height:8px;border-radius:99px;background:var(--iz);margin-bottom:10px;position:relative}
-.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--grad-a),var(--grad-b));border-radius:99px;box-shadow:0 0 10px rgba(255,107,37,.35);transition:width .35s var(--egri,ease)}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--grad-a),var(--grad-b));border-radius:99px;transition:width .35s var(--egri,ease)}
 .bar.over>i{background:var(--bad);box-shadow:none}
 /* Makro çubukları: aynı turuncu ailesinden üç ton — renk tek başına bilgi
    taşımaz, her çubuğun etiketi yanında yazılı. */
@@ -502,8 +520,8 @@ input[type=checkbox], input[type=radio] { width: 24px; height: 24px; accent-colo
 .mk small{display:block;font-size:var(--t-xs);color:var(--mute);white-space:nowrap}
 /* Öğün kartı başlığı: solda küçük simge karesi */
 h2.ogun-bas{display:flex;align-items:center;gap:10px}
-.oi{width:32px;height:32px;border-radius:11px;flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--pri);
-  background:linear-gradient(160deg,rgba(255,138,54,.20),rgba(255,107,37,.05));border:1px solid var(--pri-line)}
+.oi{width:32px;height:32px;border-radius:11px;flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--ink-2);
+  background:var(--card-2);border:1px solid var(--line)}
 .oi svg.i{width:18px;height:18px}
 .sticky-tot{position:sticky;top:calc(var(--head) + var(--safe-t));z-index:10;margin:-16px -16px 12px;padding:12px 16px;background:var(--cam);border-bottom:1px solid var(--line);box-shadow:var(--sh-1);
   -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%)}
@@ -517,7 +535,7 @@ body.kasa-kilitli .top,body.kasa-kilitli .tabs,body.kasa-kilitli .hizli,body.kas
 .kilit-kart{width:100%;max-width:400px;text-align:center;padding:28px 22px}
 .kilit-kart form{text-align:left;margin-top:var(--s-4)}
 .kilit-kart h2{font-size:var(--t-xl);line-height:var(--lh-xl);letter-spacing:var(--ls-xl);margin:var(--s-3) 0 2px}
-.kilit-logo{border-radius:22px;box-shadow:0 0 0 6px rgba(255,107,37,.10),0 12px 32px var(--parilti)}
+.kilit-logo{border-radius:22px;box-shadow:var(--sh-2)}
 /* Kurtarma kodu: tek tek okunur, eşit aralıklı */
 .kurtarma-kod{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:var(--t-lg);line-height:var(--lh-lg);font-weight:700;
   letter-spacing:.06em;text-align:center;padding:14px;border-radius:var(--r-s);background:var(--pri-soft);color:var(--ink);
@@ -618,8 +636,8 @@ table.t tr.on>td{background:var(--pri-soft);color:var(--ink);font-weight:650}
 
 /* boş durum */
 .empty{text-align:center;color:var(--mute);padding:34px 18px;font-size:var(--t-sm);line-height:var(--lh-sm)}
-.empty>svg.i{width:30px;height:30px;color:var(--pri)}
-.empty>svg.i{box-sizing:content-box;padding:15px;border-radius:20px;margin-bottom:12px;background:linear-gradient(160deg,rgba(255,138,54,.18),rgba(255,107,37,.03));border:1px solid var(--pri-line);box-shadow:0 0 24px rgba(255,107,37,.15)}
+.empty>svg.i{width:30px;height:30px;color:var(--ink-2)}
+.empty>svg.i{box-sizing:content-box;padding:15px;border-radius:20px;margin-bottom:12px;background:var(--card-2);border:1px solid var(--line)}
 .empty .eb{font-size:var(--t-md);line-height:var(--lh-md);font-weight:650;color:var(--ink)}
 .empty .ea{margin:6px auto 0;max-width:34ch;font-size:var(--t-sm);line-height:var(--lh-sm)}
 .empty .ed{margin-top:var(--s-4)}

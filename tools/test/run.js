@@ -795,7 +795,6 @@ function ornekDurum(tema) {
     const kotu = [], okunamayan = [];
     const R = (k) => { const c = renk(v(k)); if (!c) okunamayan.push(k + '=' + v(k)); return c || [0, 0, 0, 1]; };
     const kontrol = (ad, on, alt) => { const o = oran(on, alt); if (o < 4.5) kotu.push(ad + ' ' + o.toFixed(2)); };
-    const beyaz = [255, 255, 255, 1];
     [R('--bg'), R('--zemin-tepe')].forEach((z, zi) => {
       const kart = ust(R('--card'), z), yer = zi ? '@parıltı' : '@zemin';
       ['--ink', '--ink-2', '--mute', '--pri', '--acc'].forEach((k) => {
@@ -803,7 +802,9 @@ function ornekDurum(tema) {
       });
       [['--ok', '--ok-bg'], ['--warn', '--warn-bg'], ['--bad', '--bad-bg'], ['--info', '--info-bg'], ['--pri', '--pri-soft']]
         .forEach((x) => kontrol(x[0] + '/' + x[1] + yer, R(x[0]), ust(R(x[1]), kart)));
-      ['--hero-a', '--hero-b', '--hero-c'].forEach((h) => kontrol('beyaz/' + h + yer, beyaz, ust(R(h), z)));
+      /* Kahraman kartı temaya uyar (Kasım 2026): yazı rengi artık token */
+      ['--hero-a', '--hero-b', '--hero-c'].forEach((h) => ['--hero-ink', '--hero-mute', '--hero-vurgu'].forEach((k) =>
+        kontrol(k + '/' + h + yer, R(k), ust(R(h), z))));
     });
     ['--grad-a', '--grad-b'].forEach((g) => kontrol('--pri-ink/' + g, R('--pri-ink'), R(g)));
     return { kotu: kotu.join(', '), okunamayan: okunamayan.join(', ') };
@@ -820,6 +821,7 @@ function ornekDurum(tema) {
   const TOKENLAR = ['--bg', '--bg-2', '--card', '--card-2', '--card-opak', '--ink', '--ink-2', '--mute', '--line', '--line-2',
     '--pri', '--pri-2', '--pri-ink', '--pri-soft', '--pri-line', '--acc', '--acc-soft', '--ok', '--ok-bg', '--warn', '--warn-bg',
     '--bad', '--bad-bg', '--info', '--info-bg', '--grad-a', '--grad-b', '--hero-a', '--hero-b', '--hero-c', '--hero-kenar',
+    '--hero-ink', '--hero-ink-2', '--hero-mute', '--hero-yuzey', '--hero-cizgi', '--hero-iz', '--hero-vurgu', '--hero-gun', '--doku',
     '--cam', '--parlak', '--parilti', '--zemin-tepe', '--zemin-kose', '--zemin-ust', '--zemin-alt', '--sh-1', '--sh-2', '--sh-3',
     '--kart-isik', '--iz', 'color-scheme'];
   const tokenOku = (pg) => pg.evaluate((T) => { const cs = getComputedStyle(document.documentElement);
