@@ -174,6 +174,13 @@ main{max-width:760px;margin:0 auto;padding:16px 16px 8px;outline:none}
 /* Kart: yarı saydam koyu yüzey, sol üstte ılık ışık, ince kenar */
 .card{background:var(--kart-isik),var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 12px;box-shadow:var(--sh-1),inset 0 1px 0 var(--parlak)}
 .card h2{font-size:var(--t-md);line-height:var(--lh-md);margin-bottom:8px;font-weight:650}
+/* Başlık ve kısa metin dengeli kırılır: tek kelimelik dul satır ("…ve
+   kaybolur" altında "kaybolur" yalnız) dar ekranda sık görülüyordu.
+   Desteklemeyen tarayıcı yok sayar. */
+h1,h2,h3,.eb,.li .t,.btn{text-wrap:balance}
+p,.ea,.li .s,.note,.muted.small{text-wrap:pretty}
+.ozet-sayi{font-family:var(--font-sayi);font-size:var(--t-xl);line-height:var(--lh-xl);letter-spacing:var(--ls-xl);font-weight:700;font-variant-numeric:tabular-nums}
+.ozet-sayi .vu{font-size:var(--t-sm);margin-left:3px;color:var(--mute);font-weight:600}
 .muted{color:var(--mute)} .small{font-size:13px} .tiny{font-size:12px}
 .row{display:flex;gap:10px;align-items:center}
 .between{justify-content:space-between}
@@ -295,12 +302,14 @@ main{max-width:760px;margin:0 auto;padding:16px 16px 8px;outline:none}
 /* Parola alanı da aynı biçimde: listede yoktu, şifreli yedek formundaki
    parola alanı 30 px yüksekliğinde ve 16 px altı puntoyla kalıyordu (iOS
    odaklanınca sayfayı yakınlaştırır). */
-input[type=text],input[type=search],input[type=date],input[type=number],input[type=password],select,textarea{width:100%;padding:12px 14px;border:1px solid var(--line-2);border-radius:var(--r-s);background:var(--card-2);font-size:var(--t-input);min-height:48px;-webkit-appearance:none;appearance:none;transition:border-color .14s,box-shadow .14s,background .14s}
+/* type=month da burada: listede yoktu, toplu menüdeki ay seçici 30 px'lik çıplak tarayıcı kutusu kalıyordu */
+input[type=text],input[type=search],input[type=date],input[type=month],input[type=number],input[type=password],select,textarea{width:100%;padding:12px 14px;border:1px solid var(--line-2);border-radius:var(--r-s);background:var(--card-2);font-size:var(--t-input);min-height:48px;-webkit-appearance:none;appearance:none;transition:border-color .14s,box-shadow .14s,background .14s}
 input::placeholder,textarea::placeholder{color:var(--mute);opacity:.75}
 select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a8a09b' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
 textarea{min-height:96px;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri-line);box-shadow:0 0 0 3px var(--pri-soft),0 0 18px rgba(255,107,37,.12)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2>*{min-width:0}   /* uzun içerik sütunu genişletip ekranı yana taşırmasın (ızgara "blowout") */
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px}
 .uyari-metin{color:var(--warn);font-weight:600}
 .seg{display:flex;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-s);padding:3px;gap:3px}
@@ -360,6 +369,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri-line
 }
 
 /* Onay kutuları parmakla kullanılabilir boyutta */
+/* Salt okunur alan (ör. listenin danışanı): girdiyle aynı boy ve çerçeve */
+.alan-kutu{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-height:48px;padding:0 14px;border:1px solid var(--line-2);
+  border-radius:var(--r-s);background:var(--card-2);color:var(--ink);text-decoration:none;font-size:var(--t-md)}
+.alan-kutu span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* yarım genişlikte uzun ad tek satırda kalır */
+a.alan-kutu{color:var(--pri);font-weight:600}
 input[type=checkbox], input[type=radio] { width: 24px; height: 24px; accent-color: var(--pri); }
 
 /* chip'ler */
@@ -385,7 +399,8 @@ input[type=checkbox], input[type=radio] { width: 24px; height: 24px; accent-colo
 /* Değerin kökeni: renk tek başına bilgi taşımaz, etiket yazıyla da okunur */
 .bls-t td.koken{font-size:var(--t-xs);line-height:var(--lh-xs);color:var(--mute);text-align:right;white-space:nowrap;padding-left:var(--s-1)}
 .bls-t td.koken.benzer{color:var(--warn)}
-.chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;border:1px solid var(--line-2);background:var(--card-2);color:var(--ink-2);padding:0 16px;border-radius:99px;font-size:var(--t-sm);font-weight:600;cursor:pointer;text-decoration:none;transition:background .14s,color .14s,box-shadow .14s}
+/* min-width: tek rakamlı çip ("2") 42 px genişlikte kalıyordu; dokunma hedefi 44 px */
+.chip{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;border:1px solid var(--line-2);background:var(--card-2);color:var(--ink-2);padding:0 16px;border-radius:99px;font-size:var(--t-sm);font-weight:600;cursor:pointer;text-decoration:none;transition:background .14s,color .14s,box-shadow .14s}
 .chip svg.i{width:17px;height:17px}
 .chip.on{background:var(--grad);color:var(--pri-ink);border-color:transparent;box-shadow:0 6px 16px rgba(255,107,37,.3)}
 .chip.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent;cursor:default}
@@ -423,6 +438,9 @@ input[type=checkbox], input[type=radio] { width: 24px; height: 24px; accent-colo
 .res.hl{background:linear-gradient(120deg,rgba(255,107,37,.16),rgba(255,138,54,.05));margin:6px -16px;padding:13px 16px;border-radius:var(--r-s);border-bottom:0;box-shadow:inset 0 0 0 1px var(--pri-line)}
 .res.hl .v{color:var(--pri);font-family:var(--font-sayi);font-size:var(--t-xl);line-height:var(--lh-xl);letter-spacing:-.02em}
 .res.hl .l{color:var(--pri);font-weight:600;opacity:.9}
+.res.islemli{align-items:center}
+.res.islemli .v{display:flex;align-items:center;gap:var(--s-1);font-size:var(--t-md);line-height:var(--lh-md)}
+.res.islemli .iconbtn{margin-right:-10px}   /* görünür simge kart kenarıyla hizalı, dokunma alanı 44 px kalır */
 .res .sub{display:block;font-size:var(--t-xs);line-height:var(--lh-xs);color:var(--mute);font-weight:400;margin-top:2px}
 .res.hl .sub{color:var(--pri);opacity:.8}
 
@@ -442,6 +460,7 @@ input[type=checkbox], input[type=radio] { width: 24px; height: 24px; accent-colo
 .macros>div{background:var(--card-2);border:1px solid var(--line);border-radius:14px;padding:9px 4px}
 .macros b{display:block;font-family:var(--font-sayi);font-size:var(--t-lg);line-height:var(--lh-lg);letter-spacing:var(--ls-lg);font-variant-numeric:tabular-nums}
 .macros small{display:block;color:var(--mute);font-size:var(--t-xs);line-height:var(--lh-xs);letter-spacing:var(--ls-xs)}
+.macros small{text-wrap:balance}   /* iki satıra kırılan alt etiket dengeli kırılsın, kutular aynı boyda kalsın */
 
 /* Sayının yanındaki birim: "52 g" tek parça ve aynı kalınlıktaydı, göz sayıyı
    birimin içinden ayıklamak zorunda kalıyordu. Birim küçük, soluk ve normal

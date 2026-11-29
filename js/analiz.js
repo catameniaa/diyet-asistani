@@ -115,8 +115,10 @@
       }
       return { kaynak: f.vb, v };
     }
+    /* Uygulama listesinde olmayan kimlik (silinmiş kendi besini): "veri bankası
+       yok" uyarısına karışıyordu, oysa TürKomp'la ilgisi yok */
     const f = DA.foods.get(id);
-    if (!f) return { kaynak: 'yok', v: {} };
+    if (!f) return { kaynak: 'bilinmiyor', v: {} };
     const v = { kcal: f.kcal, prot: f.p, kh: f.c, yag: f.f };
     if (typeof f.fib === 'number' && !f.custom) v.lif = f.fib;
     if (f.mik && f.por > 0) {
@@ -139,6 +141,7 @@
   function grupBul(it, kaynak) {
     const id = String(it.id || '');
     if (kaynak === 'yok') return { ad: 'Veri bankası bu cihazda yok', kaynak: '' };
+    if (kaynak === 'bilinmiyor') return { ad: 'Listede bulunamayan besin', kaynak: '' };
     if (kaynak === 'bls') return { ad: DA.data.bls.grup[id.slice(7, 8)] || 'Grubu bilinmiyor', kaynak: 'BLS' };
     if (kaynak === 'turkomp') return { ad: 'Grup bilgisi yok', kaynak: 'TürKomp' };
     const f = DA.foods.get(id);
@@ -548,8 +551,9 @@
   const danisanAdi = (m) => { const c = m.c && (DA.state().clients || []).find((x) => x.id === m.c); return c ? c.name : (m.client || ''); };
   /* Kapsam uyarıları: ekranda not, çıktıda düz cümle */
   function kapsamMetni(A) {
-    const yok = A.satirlar.filter((s) => s.kaynak === 'yok').length, uyg = A.satirlar.filter((s) => s.kaynak === 'uygulama').length;
+    const say = (k) => A.satirlar.filter((s) => s.kaynak === k).length, yok = say('yok'), uyg = say('uygulama'), bil = say('bilinmiyor');
     return {
+      bil: bil ? bil + ' besin listede bulunamadı (silinmiş olabilir); hesaba katılmadı.' : '',
       yok: yok ? yok + ' besinin veri bankası bu cihazda yok (TürKomp yüklenmemiş olabilir); yalnız makroları sayıldı.' : '',
       uyg: uyg ? uyg + ' besin uygulamanın kendi listesinden: vitamin ve minerallerin çoğu bu besinlerde yok. Tam analiz için BLS ya da TürKomp besini seç.' : ''
     };
@@ -581,7 +585,8 @@
         eylem: { href: '#/menu/' + m.id, etiket: 'Menüye dön', ico: 'menu' } }) };
     }
     const ki = kisiToplu(L), K = kapsamMetni(A);
-    const kapsam = (K.yok ? '<div class="note warn" id="anYok">' + esc(K.yok) + '</div>' : '') +
+    const kapsam = (K.bil ? '<div class="note warn" id="anBil">' + esc(K.bil) + '</div>' : '') +
+      (K.yok ? '<div class="note warn" id="anYok">' + esc(K.yok) + '</div>' : '') +
       (K.uyg ? '<div class="note" id="anUyg">' + esc(K.uyg) + '</div>' : '');
     const enerji = enerjiHedefi(L, A);
     const H = ki ? hedefler(ki, enerji) : {};
@@ -607,7 +612,7 @@
   const ac = (k) => DA.cikti.acik('analiz', k);
   DA.views._printAnaliz = (parts) => {
     const on = parts[0] || '', L = menuleriBul(on), m = L[0];
-    if (!m) return { title: 'Yazdır', back: 'menu', html: '<div class="card">Menü bulunamadı.</div>' };
+    if (!m) return { title: 'Yazdır', back: 'menu', html: DA.bulunamadi('Menü bulunamadı', '#/menu', 'Menülere dön', 'menu') };
     const bekle = hazirla(L, 'yazdir/analiz/' + on, 'Yazdır', 'analiz/' + on);
     if (bekle) return bekle;
     const A = hesapla(L), toplu = L.length > 1, ki = kisiToplu(L), K = kapsamMetni(A), enerji = enerjiHedefi(L, A);
@@ -659,7 +664,7 @@
           '<tr class="mh"><td colspan="3">' + esc(o.og) + '</td></tr>' + A.satirlar.filter((s) => s.og === o.og).map((s2) =>
             sat([esc(s2.ad) + (s2.kaynak === 'bls' ? ' (BLS)' : s2.kaynak === 'turkomp' ? ' (TürKomp)' : ''), fmt(s2.g, 0) + ' g', fmt(s2.v.kcal || 0, 0)])).join('')).join('')) + '</div>';
     }
-    const notlar = [K.yok, K.uyg].filter(Boolean).concat(kiyas ? ['“≥”: bazı besinlerde ölçülmemiş öge; toplam en az bu kadardır. ' +
+    const notlar = [K.bil, K.yok, K.uyg].filter(Boolean).concat(kiyas ? ['“≥”: bazı besinlerde ölçülmemiş öge; toplam en az bu kadardır. ' +
       'AI altındaki alım yetersizlik anlamına gelmez. “Düşük”: PRI’nin %' + fmt(DUSUK * 100, 0) + '’inden az (görüntü eşiği). ' +
       'Magnezyum ve niasin UL’si yalnız takviye biçimleri için olduğundan besinle karşılaştırılmadı.'] : []);
     return {

@@ -196,7 +196,9 @@
     if (favs().length) cats.splice(1, 0, 'Favoriler');   /* Tümü'nün hemen yanında */
     return {
       title: 'Besinler', tab: 'besin',
-      html: '<div class="grid2 mb"><a class="btn block" href="#/menu">' + DA.icon('menu') + ' Menü planlayıcı</a>' +
+      /* "Menüler": "Menü planlayıcı" yarım genişlikteki düğmeye sığmıyor, iki
+         satıra kırılıp yanındaki "Diyet listeleri"nden yüksek duruyordu. */
+      html: '<div class="grid2 mb"><a class="btn block" href="#/menu">' + DA.icon('menu') + ' Menüler</a>' +
         '<a class="btn sec block" href="#/liste">' + DA.icon('note') + ' Diyet listeleri</a></div>' +
         /* Geniş veri bankası ayrı ekranda: 7.140 besin ve mikro besinler (js/bls.js) */
         '<div class="list"><a class="li chev" href="#/bls"><span class="ic">' + DA.icon('book') + '</span>' +
@@ -390,7 +392,7 @@
       };
     }
     const m = DA.state().menus.find((x) => x.id === id);
-    if (!m) return { title: 'Menü', back: 'menu', html: '<div class="card">Menü bulunamadı.</div>' };
+    if (!m) return { title: 'Menü', back: 'menu', html: DA.bulunamadi('Menü bulunamadı', '#/menu', 'Menülere dön', 'menu') };
     if (!DA.data.porsiyonBesin || !DA.data.hedef) {
       DA.need(['porsiyonBesin', 'hedef']).then(() => { DA.foodsInvalidate(); DA.render(true); }).catch(() => {});
     }
@@ -429,7 +431,9 @@
             const f = ogeBesin(it), n = itemNut(it);
             const olcu = olcuYazi(it);
             const kaynak = /^vb-bls-/.test(it.id) ? ' · BLS' : /^vb-tk-/.test(it.id) ? ' · TürKomp' : '';
-            return '<div class="res"><button class="l duzen" data-act="menuItemEdit" data-m="' + m.id + '" data-k="' + esc(k) + '" data-i="' + i + '" aria-label="' + esc((f ? f.n : it.n) + ' — miktarı düzenle') + '">' + esc(f ? f.n : it.n) + '<span class="sub">' + (olcu ? esc(olcu) + ' · ' : '') + fmt(it.g, 0) + ' g' + kaynak + (f ? '' : ' · besin veritabanında yok') + '</span></button><span class="v" style="font-size:15px">' + fmt(n.kcal, 0) + ' kcal <button class="iconbtn" style="width:36px;height:36px" data-act="menuDelItem" data-m="' + m.id + '" data-k="' + esc(k) + '" data-i="' + i + '" aria-label="Sil">' + DA.icon('trash') + '</button></span></div>';
+            /* Satır ortalı, sil düğmesi 44 px: taban çizgisine hizalı satırda 36 px'lik
+               çöp kutusu kcal yazısından yukarıda duruyor, hedef de küçük kalıyordu */
+            return '<div class="res islemli"><button class="l duzen" data-act="menuItemEdit" data-m="' + m.id + '" data-k="' + esc(k) + '" data-i="' + i + '" aria-label="' + esc((f ? f.n : it.n) + ' — miktarı düzenle') + '">' + esc(f ? f.n : it.n) + '<span class="sub">' + (olcu ? esc(olcu) + ' · ' : '') + fmt(it.g, 0) + ' g' + kaynak + (f ? '' : ' · besin veritabanında yok') + '</span></button><span class="v">' + fmt(n.kcal, 0) + ' kcal <button class="iconbtn" data-act="menuDelItem" data-m="' + m.id + '" data-k="' + esc(k) + '" data-i="' + i + '" aria-label="Sil">' + DA.icon('trash') + '</button></span></div>';
           }).join('') +
           '<div class="grid2 mt-s"><button class="btn sec sm block" data-act="menuAdd" data-m="' + m.id + '" data-k="' + esc(k) + '">' + DA.icon('plus') + ' Besin ekle</button>' +
           '<button class="btn ghost sm block" data-act="menuSablon" data-m="' + m.id + '" data-k="' + esc(k) + '">' + DA.icon('cards') + ' Şablon</button></div></div>';
@@ -692,7 +696,7 @@
     }
     if (parts[0] === 'menu') {
       const m = DA.state().menus.find((x) => x.id === parts[1]);
-      if (!m) return { title: 'Yazdır', back: 'menu', html: '<div class="card">Menü bulunamadı.</div>' };
+      if (!m) return { title: 'Yazdır', back: 'menu', html: DA.bulunamadi('Menü bulunamadı', '#/menu', 'Menülere dön', 'menu') };
       const t = menuTotals(m);
       let rows = '';
       MEALS.forEach((k) => {
@@ -723,7 +727,7 @@
     if (parts[0] === 'sporkh' && DA.views._printSporKh) return DA.views._printSporKh(parts.slice(1));
     if (parts[0] === 'ornekmenu' && DA.views._printOrnek) return DA.views._printOrnek(parts.slice(1));
     if (parts[0] === 'analiz' && DA.views._printAnaliz) return DA.views._printAnaliz(parts.slice(1));
-    return { title: 'Yazdır', html: '<div class="card">Bulunamadı.</div>' };
+    return { title: 'Yazdır', back: 'ana', html: DA.bulunamadi('Çıktı bulunamadı', '#/ana', 'Ana sayfaya dön', 'home') };
   };
   DA.actions.doPrint = () => window.print();
   DA.actions.menuShare = (el) => { const m = DA.state().menus.find((x) => x.id === el.dataset.m); DA.shareText(m.title, menuText(m)); };

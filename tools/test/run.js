@@ -488,10 +488,73 @@ function ornekDurum(tema) {
     };
     /* chip, stepper, kilit ve segment düğmelerinin hepsinin görüldüğü rota kümesi */
     ['ana', 'hesapla', 'hesapla/degisim', 'hesapla/vejetaryen', 'hesapla/enerjiref',
-      'hesapla/khdagilim', 'besin', 'danisan', 'menu', 'daha', 'liste', 'liste/ll', 'bls', 'bls/G561100', 'turkomp'].forEach(say);
+      'hesapla/khdagilim', 'besin', 'danisan', 'menu', 'daha', 'liste', 'liste/ll', 'bls', 'bls/G561100', 'turkomp',
+      /* cila geçişinde 44 px altında bulunanlar: tek rakamlı çip, ay girdisi,
+         menü öğesinin 36 px'lik sil düğmesi */
+      'hesapla/hedef', 'hesapla/toplumenu', 'menu/mm', 'staj', 'danisan/c1'].forEach(say);
     return kucuk;
   });
   kosulUi('Dokunma hedefleri en az 44 px', a11y.length === 0, a11y.slice(0, 3).join(' · '));
+
+  /* ---- Görsel düzen (cila geçişi) ----
+     Kilo grafiği ekseni elle: 78 ve 74,9 kg, hedef 68 → 68–78, pay 10 × 0,2 = 2 →
+       66–80 (14 kg) / 3 = 4,67 → yuvarlak adım 5 → 65, 70, 75, 80.
+       60 ve 65 kg, hedef yok → pay 1 → 59–66 (7) / 3 = 2,33 → 2,5 → 57,5 … 67,5 */
+  await sayfa.setViewportSize({ width: 375, height: 812 });
+  const gd = await sayfa.evaluate(async () => {
+    const o = {}, S = DA.state();
+    const eksen = (svg) => { const d = document.createElement('div'); d.innerHTML = svg;
+      return Array.from(d.querySelectorAll('text[x="30"]')).map((t) => parseFloat(t.textContent.replace(',', '.'))).sort((a, b) => a - b).join(','); };
+    o.eksen = eksen(DA.chartSvg([{ t: 0, y: 78 }, { t: 1, y: 74.9 }], 'kg', 68)) + '|' + eksen(DA.chartSvg([{ t: 0, y: 60 }, { t: 1, y: 65 }], 'kg'));
+    /* bulunamayan kayıt: düz kart yerine boş durum ve çıkış düğmesi */
+    o.yok = ['liste/yok-boyle', 'menu/yok-boyle', 'danisan/yok-boyle'].map((h) => {
+      location.hash = h; DA.render(false);
+      const a = document.querySelector('#app .empty a.btn');
+      return ((document.querySelector('#app .empty .eb') || {}).textContent || 'yok') + '|' + (a ? a.getAttribute('href') : 'düğme yok');
+    }).join(';');
+    /* uzun danışan adı yarım genişlikteki alanda kalmalı */
+    const c = S.clients.find((x) => x.id === 'c1'), eskiAd = c.name;
+    c.name = 'Ayşe Yılmaz Uzunsoyadlıoğlu Kocaelioğlu';
+    location.hash = 'liste/ll'; DA.render(false);
+    o.tasma = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    c.name = eskiAd;
+    /* danışana işlenmiş hesabın sil düğmesi de 44 px (eskiden 36) */
+    const eskiH = c.calcs; c.calcs = [{ id: 'gk1', d: '2026-11-01', t: 'BKİ', v: 22, s: '22 kg/m²' }];
+    location.hash = 'danisan/c1'; DA.render(false);
+    const hs = document.querySelector('[data-act=calcDelete]');
+    o.hesapSil = hs ? Math.round(Math.min(hs.getBoundingClientRect().width, hs.getBoundingClientRect().height)) >= 44 : 'düğme yok';
+    c.calcs = eskiH;
+    /* staj: PDF düğmesi kartın sağ kenarında (iç boşluk kadar içeride) */
+    location.hash = 'staj'; DA.render(false);
+    const kart = document.querySelector('#app .card'), btn = kart && kart.querySelector('a.btn');
+    o.staj = btn ? kart.getBoundingClientRect().right - btn.getBoundingClientRect().right <= 20 : 'düğme yok';
+    /* menü öğesi: sil düğmesi kcal yazısıyla aynı yükseklikte */
+    location.hash = 'menu/mm'; DA.render(false);
+    const v = document.querySelector('#app .res .v'), sil = v && v.querySelector('.iconbtn');
+    if (sil) {
+      const r = document.createRange(); r.selectNodeContents(v.firstChild);
+      const tb = r.getBoundingClientRect(), sb = sil.getBoundingClientRect();
+      /* hem kcal ile çöp kutusu hem de bu ikili satırın ortasında (iki satırlık besin adının karşısında) */
+      const rb = v.closest('.res').getBoundingClientRect(), vb = v.getBoundingClientRect(), orta = (x) => (x.top + x.bottom) / 2;
+      o.hiza = Math.abs(orta(tb) - orta(sb)) < 4 && Math.abs(orta(vb) - orta(rb)) < 4;
+    } else o.hiza = 'sil yok';
+    /* analiz: listede olmayan besin "veri bankası yok" uyarısına karışmıyor */
+    await DA.need(['bls', 'blsSozluk', 'tuber', 'porsiyonBesin']);
+    S.menus.unshift({ id: 'gdx', title: 'Görsel deneme', date: DA.today(), meals: { 'Öğle': [{ id: 'olmayan-besin', g: 100 }, { id: 'beyaz-ekmek', g: 50 }] } });
+    location.hash = 'analiz/gdx'; DA.render(false);
+    o.bil = !!document.querySelector('#anBil') + '|' + !document.querySelector('#anYok') + '|' +
+      /^1 besin listede bulunamadı/.test((document.querySelector('#anBil') || {}).textContent || '');
+    S.menus.shift(); DA.save();
+    return o;
+  });
+  await sayfa.setViewportSize({ width: 430, height: 930 });
+  uiEkle('Kilo grafiği ekseni yuvarlak değerlerde', '65,70,75,80|57.5,60,62.5,65,67.5', gd.eksen);
+  uiEkle('Bulunamayan kayıt: boş durum ve geri düğmesi', 'Liste bulunamadı|#/liste;Menü bulunamadı|#/menu;Danışan bulunamadı|#/danisan', gd.yok);
+  uiEkle('Uzun danışan adı listeyi yana taşırmıyor (375 px)', 0, gd.tasma);
+  uiEkle('Staj: PDF düğmesi kartın sağında', true, gd.staj);
+  uiEkle('Danışan hesap kaydı: sil düğmesi 44 px', true, gd.hesapSil);
+  uiEkle('Menü öğesi: sil düğmesi kcal ile aynı hizada', true, gd.hiza);
+  uiEkle('Analiz: listede olmayan besin ayrı uyarı', 'true|true|true', gd.bil);
 
   const canli = await sayfa.evaluate(() => {
     location.hash = 'hesapla/bki'; DA.render(false);

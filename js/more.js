@@ -238,7 +238,7 @@
 
         '<div class="sect">Güvenlik</div>' + (DA.kasaKarti ? DA.kasaKarti() : '') +
         '<div class="sect">Yedek</div><div class="card"><p class="small muted" style="margin-top:0">Tüm verilerin (danışanlar, menüler, notlar, kartlar) yalnızca bu cihazda tutulur. Telefon değiştirirsen ya da tarayıcı verilerini temizlersen kaybolur — düzenli yedek al.</p>' +
-        '<div class="res"><span class="l">Son yedek</span><span class="v" style="font-size:15px">' +
+        '<div class="res"><span class="l">Son yedek</span><span class="v" style="font-size:var(--t-md)">' +
         (DA.state().ui.lastBackup ? esc(DA.fdate(DA.state().ui.lastBackup)) + '<span class="sub">' + DA.daysSinceBackup() + ' gün önce</span>' : 'Hiç alınmadı') + '</span></div>' +
         '<button class="btn block" data-act="backup">' + icon('save') + ' Yedeği indir / paylaş</button>' +
         '<button class="btn ghost block mt-s" data-act="backupSifreli">' + icon('save') + ' Şifreli yedek al</button>' +
@@ -276,28 +276,28 @@
       : d.kalici === false ? '<span class="badge warn">Kalıcı değil</span>'
       : '<span class="badge info">Bilinmiyor</span>';
     el.innerHTML =
-      '<div class="res"><span class="l">Kalıcı depolama</span><span class="v" style="font-size:15px">' + kaliciRozet + '</span></div>' +
+      '<div class="res"><span class="l">Kalıcı depolama</span><span class="v" style="font-size:var(--t-md)">' + kaliciRozet + '</span></div>' +
       (d.kalici === false
         ? '<p class="muted tiny">Tarayıcı, yer darlığında bu verileri silebilir. İzni yeniden istemeyi dene; ' +
           'uygulamayı ana ekrana eklemek izin alma ihtimalini artırır.</p>' +
           '<button class="btn ghost sm block" data-act="depoIste">Kalıcı depolama izni iste</button>' : '') +
       /* Birincil kayıt yeri (js/depo.js): IndexedDB, localStorage aynası */
-      '<div class="res" id="depoYer"><span class="l">Kayıt yeri</span><span class="v" style="font-size:15px">' +
+      '<div class="res" id="depoYer"><span class="l">Kayıt yeri</span><span class="v" style="font-size:var(--t-md)">' +
         (d.ana && d.ana.hazir ? 'IndexedDB' : 'localStorage') + '<span class="sub">' +
         (d.ana && d.ana.hazir ? 'localStorage’da eşzamanlı ayna' : 'IndexedDB kullanılamıyor') +
         (d.ana && d.ana.goc ? ' · taşındı: ' + saat(d.ana.goc) : '') + '</span></span></div>' +
       (d.ana && d.ana.hata ? '<div class="note warn small">' + esc(d.ana.hata) + '</div>' : '') +
-      '<div class="res"><span class="l">Bu cihazdaki veri</span><span class="v" style="font-size:15px">' +
+      '<div class="res"><span class="l">Bu cihazdaki veri</span><span class="v" style="font-size:var(--t-md)">' +
         S.clients.length + ' danışan<span class="sub">' + S.menus.length + ' menü · ' + S.journal.length +
         ' staj kaydı · ' + mb(d.ls) + '</span></span></div>' +
-      (d.kullanim != null ? '<div class="res"><span class="l">Tarayıcı kullanımı</span><span class="v" style="font-size:15px">' +
+      (d.kullanim != null ? '<div class="res"><span class="l">Tarayıcı kullanımı</span><span class="v" style="font-size:var(--t-md)">' +
         mb(d.kullanim) + '<span class="sub">ayrılan: ' + mb(d.kota) + '</span></span></div>' : '') +
       '<div class="sect">Anlık kopyalar</div>' +
       '<p class="muted tiny" style="margin-top:0">Uygulama, kaydettikçe cihazda ayrı bir depoda (IndexedDB) ' +
       'son ' + (d.anlik || 0) + ' anlık kopyayı tutar. Yanlış geri yükleme ya da bozulma durumunda buradan dönebilirsin. ' +
       '<b>Cihazı kaybedersen ya da site verilerini temizlersen bunlar da gider</b> — dosya yedeğinin yerini tutmaz.</p>' +
       (d.anlik
-        ? '<div class="res"><span class="l">En yeni kopya</span><span class="v" style="font-size:15px">' +
+        ? '<div class="res"><span class="l">En yeni kopya</span><span class="v" style="font-size:var(--t-md)">' +
           saat(d.sonAnlik.ts) + '<span class="sub">' + d.sonAnlik.ozet.danisan + ' danışan · ' +
           mb(d.sonAnlik.boyut) + '</span></span></div>' +
           '<button class="btn ghost block mt-s" data-act="depoAc">Kopyaları göster</button>'

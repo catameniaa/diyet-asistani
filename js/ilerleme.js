@@ -96,7 +96,7 @@
 
   DA.views.ilerleme = (parts) => {
     const c = bul(parts[0]);
-    if (!c) return { title: 'İlerleme kartı', back: 'danisan', tab: 'danisan', html: '<div class="card">Danışan bulunamadı.</div>' };
+    if (!c) return { title: 'İlerleme kartı', back: 'danisan', tab: 'danisan', html: DA.bulunamadi('Danışan bulunamadı', '#/danisan', 'Danışanlara dön', 'users') };
     const u = U(), r = ciz(c, u);
     if (!r) {
       return { title: 'İlerleme kartı', back: 'danisan/' + c.id, tab: 'danisan', noRecent: true,

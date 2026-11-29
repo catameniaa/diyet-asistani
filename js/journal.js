@@ -22,7 +22,9 @@
     const all = DA.state().journal, total = all.reduce((t, e) => t + (e.hours || 0), 0);
     return {
       title: 'Staj günlüğü', back: 'daha',
-      html: '<div class="card row between"><div><b style="font-size:22px">' + fmt(total, 1) + ' saat</b><div class="muted small">' + all.length + ' kayıt</div></div><div class="grid2" style="gap:6px"><a class="btn sec sm" href="#/yazdir/staj">PDF / Paylaş</a></div></div>' +
+      /* Düğme tek başına bir grid2 içindeydi: iki sütunlu ızgaranın ilk
+         hücresine düşüp kartın ortasında asılı duruyordu. Artık sağa yaslı. */
+      html: '<div class="card row between"><div><b class="ozet-sayi">' + DA.sayiVurgu(fmt(total, 1) + ' saat') + '</b><div class="muted small">' + all.length + ' kayıt</div></div><a class="btn sec sm" href="#/yazdir/staj">' + DA.icon('share') + ' PDF / Paylaş</a></div>' +
         '<input type="search" placeholder="Ara…" value="' + esc(q) + '" data-live="jSearch">' +
         '<div class="chips mt-s">' + ['Tümü'].concat(TYPES).map((t) => '<button class="chip' + (t === filter ? ' on' : '') + '" data-act="jFilter" data-f="' + t + '">' + t + '</button>').join('') + '</div>' +
         '<div id="jList">' + listHtml() + '</div><button class="fab" data-act="jNew" aria-label="Yeni kayıt">' + DA.icon('plus') + '</button>'

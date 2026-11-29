@@ -245,7 +245,7 @@
     const id = parts[0];
     if (!id) return listeIndeks();
     const l = bul(id);
-    if (!l) return { title: 'Diyet listesi', back: 'liste', html: '<div class="card">Liste bulunamadı.</div>' };
+    if (!l) return { title: 'Diyet listesi', back: 'liste', html: DA.bulunamadi('Liste bulunamadı', '#/liste', 'Listelere dön', 'note') };
     /* Taslak düğmesi galeta, kefir gibi seçenekleri değişim listesinden alır;
        veri yüklenmeden kuru çalıştırma onları bulamaz ve düğme gizli
        kalabilirdi. Arka planda yüklenir, gelince ekran yenilenir. */
@@ -290,8 +290,11 @@
       html: sekmeler +
         '<div class="card"><label class="fld"><span>Liste başlığı</span><input type="text" value="' + esc(l.ad) + '" data-live="listeMeta" data-f="ad" data-l="' + lid + '"></label>' +
         '<div class="grid2"><label class="fld"><span>Tarih</span><input type="date" value="' + esc(l.d) + '" data-live="listeMeta" data-f="d" data-l="' + lid + '"></label>' +
-        '<div class="fld"><span>Danışan</span><div class="small" style="padding-top:12px">' +
-          (c ? '<a href="#/danisan/' + esc(c.id) + '">' + esc(c.name) + '</a>' : '<span class="muted">genel</span>') + '</div></div></div>' +
+        /* Danışan, yanındaki tarih alanıyla aynı boyda bir kutuda: küçük satır içi
+           bağlantı alanın tepesinde asılı duruyor, parmakla zor seçiliyordu */
+        '<div class="fld"><span>Danışan</span>' +
+          (c ? '<a class="alan-kutu" href="#/danisan/' + esc(c.id) + '"><span>' + esc(c.name) + '</span></a>'
+            : '<div class="alan-kutu muted">genel</div>') + '</div></div>' +
         '<div class="halka-satir mt-s">' + DA.halka(l.hedef && l.hedef.kcal > 0 ? t.kcal / l.hedef.kcal : 0,
           '<b>' + fmt(t.kcal, 0) + '</b><small>kcal yazıldı</small>',
           { boyut: 96, etiket: 'Yazılan ' + fmt(t.kcal, 0) + ' kcal' + (l.hedef && l.hedef.kcal ? ', plan ' + fmt(l.hedef.kcal, 0) + ' kcal' : '') }) +
@@ -732,7 +735,7 @@
   }
   DA.views._printListe = (parts) => {
     const l = bul(parts[0]);
-    if (!l) return { title: 'Yazdır', back: 'liste', html: '<div class="card">Liste bulunamadı.</div>' };
+    if (!l) return { title: 'Yazdır', back: 'liste', html: DA.bulunamadi('Liste bulunamadı', '#/liste', 'Listelere dön', 'note') };
     const c = danisan(l.c), y = gununToplami(l), t = DA.exchange.totals(y);
     const u = uyumsuzluk(l), kn = DA.menuKural ? kuralSonucu(l).length : 0;
     const uyari = (u.length ? '<div class="note warn noprint"><b>Liste plana uymuyor.</b> ' + esc(u.join(' · ')) + '</div>' : '') +
@@ -771,7 +774,7 @@
      enerji seçiliyse her günün yazılan enerjisi kendi başlığında. */
   DA.views._printHafta = (parts) => {
     const G = haftaGunleri(parts[0]);
-    if (!G.length) return { title: 'Yazdır', back: 'liste', html: '<div class="card">Haftalık liste bulunamadı.</div>' };
+    if (!G.length) return { title: 'Yazdır', back: 'liste', html: DA.bulunamadi('Haftalık liste bulunamadı', '#/liste', 'Listelere dön', 'note') };
     const l = G[0], c = danisan(l.c);
     const uyumsuz = [], kuralli = [];
     G.forEach((g) => {

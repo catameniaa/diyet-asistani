@@ -767,6 +767,11 @@
   /* Boş durum: ne yok, neden işe yarar, nasıl başlanır.
      Eski imza (ikon, metin) geriye dönük çalışmaya devam eder; yeni kullanım
      bir nesne alır: { ico, baslik, aciklama, eylem:{ act|href, etiket, ico } }. */
+  /* Bulunamayan kayıt: düz bir "X bulunamadı." kartı kullanıcıyı ekranda
+     bırakıyordu (geri dönmek için üst sol köşeye gitmek gerekiyordu). Boş
+     durum kuralı: ne olduğunu, nedenini ve çıkış düğmesini ver. */
+  DA.bulunamadi = (baslik, href, etiket, ico) => DA.emptyState('search', { baslik,
+    aciklama: 'Silinmiş ya da adresi değişmiş olabilir.', eylem: { href, etiket, ico } });
   DA.emptyState = (ico, o) => {
     if (typeof o === 'string') o = { html: o };          /* eski çağrılar */
     o = o || {};

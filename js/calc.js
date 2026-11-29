@@ -347,7 +347,7 @@
           '<a class="btn ghost block" href="#/referans">' + DA.icon('book') + ' TÜBER referans tabloları</a>' };
     }
     const c = byId(id);
-    if (!c) return { title: 'Bulunamadı', back: 'hesapla', html: '<div class="card">Hesaplayıcı bulunamadı.</div>' };
+    if (!c) return { title: 'Bulunamadı', back: 'hesapla', html: DA.bulunamadi('Hesaplayıcı bulunamadı', '#/hesapla', 'Hesaplayıcılara dön', 'calc') };
     /* Ekranın ihtiyaç duyduğu veri henüz yüklenmediyse yükle ve yeniden çiz */
     if (c.data && !DA.hazir(c.data)) {
       DA.need(c.data).then(() => DA.render(true)).catch(() => DA.toast('Veri yüklenemedi'));

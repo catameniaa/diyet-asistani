@@ -117,7 +117,7 @@
   };
   DA.views._printSporKh = (parts) => {
     const c = bul(parts[0]);
-    if (!c || !c.sporKh) return { title: 'Yazdır', back: 'danisan', html: '<div class="card">Kayıtlı plan bulunamadı.</div>' };
+    if (!c || !c.sporKh) return { title: 'Yazdır', back: 'danisan', html: DA.bulunamadi('Kayıtlı plan bulunamadı', '#/danisan', 'Danışanlara dön', 'users') };
     const rows = planSatirlari(c) || [];
     const gun = rows.filter((x) => / · /.test(x.l) && !/^Haftalık|^Protein/.test(x.l));
     const diger = rows.filter((x) => gun.indexOf(x) < 0);

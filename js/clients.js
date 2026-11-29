@@ -57,6 +57,10 @@
       (shown < trail.length ? ' ' + (trail.length - shown) + ' eski ölçüm bu eğrinin yaş aralığı dışında kaldı.' : '') + '</p></div>';
   }
 
+  function yuvarlakAdim(aralik, bolum) {
+    const ham = aralik / bolum, us = Math.pow(10, Math.floor(Math.log10(ham))), k = ham / us;
+    return (k <= 1 ? 1 : k <= 2 ? 2 : k <= 2.5 ? 2.5 : k <= 5 ? 5 : 10) * us;
+  }
   function chartSvg(points, unit, hedef) {
     if (points.length < 2) return '<div class="muted small center" style="padding:14px 0">Grafik için en az 2 ölçüm gerekli.</div>';
     const W = 320, H = 150, pl = 34, pr = 10, pt = 10, pb = 22;
@@ -64,10 +68,16 @@
     /* Hedef çizgisi ölçümlerin dışında kalabilir; ölçek onu da kapsamalı. */
     if (hedef > 0) ys.push(hedef);
     const lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), pad = Math.max((hi - lo) * 0.2, 0.5);
-    const y0 = lo - pad, y1 = hi + pad, t0 = points[0].t, t1 = points[points.length - 1].t || t0 + 1;
+    /* Eksen yuvarlak sayılarda: aralık üçe bölünüyordu, etiketler 75,3 ve
+       70,7 gibi ara değerlerdi; ölçülen kiloyla gözle karşılaştırılamıyordu.
+       Adım 1–2–2,5–5 × 10ⁿ, uçlar adımın katına genişler. */
+    const adim = yuvarlakAdim(hi - lo + 2 * pad, 3);
+    const y0 = Math.floor((lo - pad) / adim) * adim, y1 = Math.ceil((hi + pad) / adim) * adim;
+    const t0 = points[0].t, t1 = points[points.length - 1].t || t0 + 1;
     const X = (t) => pl + (t1 === t0 ? 0 : (t - t0) / (t1 - t0)) * (W - pl - pr), Y = (v) => pt + (1 - (v - y0) / (y1 - y0)) * (H - pt - pb);
     let g = '';
-    for (let i = 0; i <= 3; i++) { const v = y0 + (y1 - y0) * i / 3, y = Y(v); g += '<line class="grid" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (pl - 4) + '" y="' + (y + 3) + '" text-anchor="end">' + fmt(v, 1) + '</text>'; }
+    const ondalik = (String(+adim.toFixed(6)).split('.')[1] || '').length, n = Math.round((y1 - y0) / adim);
+    for (let i = 0; i <= n; i++) { const v = y0 + adim * i, y = Y(v); g += '<line class="grid" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (pl - 4) + '" y="' + (y + 3) + '" text-anchor="end">' + fmt(v, ondalik) + '</text>'; }
     const path = points.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join(' ');
     const dots = points.map((p) => '<circle class="dot" cx="' + X(p.t).toFixed(1) + '" cy="' + Y(p.y).toFixed(1) + '" r="3.5"/>').join('');
     const fd = (t) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
@@ -83,6 +93,7 @@
 
   /* Sporcu takibi (js/sportakip.js) aynı grafiği kompozisyon için kullanır */
   DA.chartSvg = chartSvg;
+  DA.yuvarlakAdim = yuvarlakAdim;
 
   /* Danışan bilgisi doğrudan taşınabilen hesaplayıcılar; etikete göre ek öneri gelir */
   const KISAYOL = [
@@ -180,7 +191,9 @@
     }
     if (first && last && first !== last && first.w && last.w) {
       const d = last.w - first.w;
-      k.push(['değişim', (d > 0 ? '+' : '') + fmt(d, 1), 'kg', 'ilk ölçümden beri']);
+      /* "ilk ölçüme göre": "ilk ölçümden beri" dörtlü şeritte üç satıra kırılıyor,
+         kutular boyca ayrışıyordu */
+      k.push(['değişim', (d > 0 ? '+' : '') + fmt(d, 1), 'kg', 'ilk ölçüme göre']);
     }
     if (c.hedef > 0 && last.w) {
       /* "Değişim" ile aynı işaret düzeni: kilonun ne kadar değişmesi gerektiği.
@@ -243,14 +256,14 @@
       };
     }
     const c = clients().find((x) => x.id === id);
-    if (!c) return { title: 'Danışan', back: 'danisan', html: '<div class="card">Danışan bulunamadı.</div>' };
+    if (!c) return { title: 'Danışan', back: 'danisan', html: DA.bulunamadi('Danışan bulunamadı', '#/danisan', 'Danışanlara dön', 'users') };
     const m = sortedMeas(c), last = m[m.length - 1], first = m[0];
     const bmi = last && last.w && c.h ? last.w / Math.pow(c.h / 100, 2) : null;
     const wPts = m.filter((x) => x.w).map((x) => ({ t: new Date(x.d + 'T00:00').getTime(), y: x.w }));
     const a = age(c);
     return {
       title: c.name, tab: 'danisan', back: 'danisan',
-      html: '<div class="card"><div class="row between"><div><b style="font-size:18px">' + esc(c.name) + '</b><div class="muted small">' + (c.sex === 'K' ? 'Kadın' : 'Erkek') + (a ? ' · ' + a + ' yaş' : '') + (c.h ? ' · ' + fmt(c.h, 0) + ' cm' : '') + '</div></div><button class="btn ghost sm" data-act="clientEdit" data-id="' + c.id + '">Düzenle</button></div>' +
+      html: '<div class="card"><div class="row between"><div><b style="font-size:var(--t-lg)">' + esc(c.name) + '</b><div class="muted small">' + (c.sex === 'K' ? 'Kadın' : 'Erkek') + (a ? ' · ' + a + ' yaş' : '') + (c.h ? ' · ' + fmt(c.h, 0) + ' cm' : '') + '</div></div><button class="btn ghost sm" data-act="clientEdit" data-id="' + c.id + '">Düzenle</button></div>' +
         (last ? istatistik(c, m, last, first, bmi) : '') +
         rozetler(c) + '</div>' +
         '<div class="grid2 mb"><a class="btn sec block" href="#/hesapla/enerji?c=' + c.id + '">Enerji hesapla</a><button class="btn block" data-act="measNew" data-id="' + c.id + '">' + DA.icon('plus') + ' Ölçüm ekle</button></div>' +
@@ -316,7 +329,8 @@
             '<div class="s">' + esc(x.s) + '</div></span>' +
             (d != null ? '<span class="end' + (Math.abs(d) < 0.05 ? '' : d > 0 ? ' up' : ' down') + '">' +
               (d > 0 ? '+' : d < 0 ? '−' : '') + fmt(Math.abs(d), 2) + '</span>' : '') +
-            '<button class="iconbtn" style="width:36px;height:36px" data-act="calcDelete" data-id="' + c.id +
+            /* Sil düğmesi 44 px: 36 px'lik hedef parmakla iskaya açıktı (iOS kılavuzu, WCAG 2.2) */
+            '<button class="iconbtn" data-act="calcDelete" data-id="' + c.id +
             '" data-cid="' + x.id + '" aria-label="Sil">' + DA.icon('trash') + '</button></div>';
         }).join('') + '</div></div>';
     }).join('');
@@ -428,7 +442,7 @@
   /* ---- Danışan raporu ---- */
   DA.views._printClient = (parts) => {
     const c = clients().find((x) => x.id === parts[0]);
-    if (!c) return { title: 'Rapor', back: 'danisan', html: '<div class="card">Danışan bulunamadı.</div>' };
+    if (!c) return { title: 'Rapor', back: 'danisan', html: DA.bulunamadi('Danışan bulunamadı', '#/danisan', 'Danışanlara dön', 'users') };
     const m = sortedMeas(c), last = m[m.length - 1], first = m[0];
     const wPts = m.filter((x) => x.w).map((x) => ({ t: new Date(x.d + 'T00:00').getTime(), y: x.w }));
     const a2 = age(c);

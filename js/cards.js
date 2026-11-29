@@ -38,7 +38,7 @@
     if (!session) return { title: 'Çalışma', back: 'kart', html: '<div class="card">Oturum yok.</div>', mount() { DA.go('kart'); } };
     if (session.i >= session.q.length) {
       const s = session; session = null;
-      return { title: 'Bitti', back: 'kart', html: '<div class="card center"><h2 style="font-size:22px">Tamamlandı 🎉</h2><p>' + s.total + ' karttan <b>' + s.ok + '</b> tanesini bildin.</p><a class="btn block" href="#/kart">Kartlara dön</a></div>' };
+      return { title: 'Bitti', back: 'kart', html: '<div class="card center"><h2 style="font-size:var(--t-xl)">Tamamlandı 🎉</h2><p>' + s.total + ' karttan <b>' + s.ok + '</b> tanesini bildin.</p><a class="btn block" href="#/kart">Kartlara dön</a></div>' };
     }
     const c = allCards().find((x) => x.id === session.q[session.i]);
     if (!c) { session.i++; return studyView(); }
