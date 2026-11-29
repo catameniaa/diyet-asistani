@@ -73,7 +73,13 @@ Diyetetik öğrencileri ve diyetisyenler için ücretsiz, reklamsız, çevrimdı
   niasin UL'si besinle karşılaştırılmaz. Kıyas kişisi menüye bağlı danışandan (menü tarihindeki yaş),
   yoksa profilden. Bazı besinlerde ölçülmemiş öge "≥" ile yazılır, eksik toplama "düşük" denmez.
   Öğünlere göre dağılım, ögeye göre katkı sıralaması, PRI'nin %70'i altında kalan öge için 100 kcal
-  başına en yoğun kaynak besinler (karışık yemekler hariç)
+  başına en yoğun kaynak besinler (karışık yemekler hariç). Besin gruplarına göre enerji ve protein
+  (her kaynağın kendi grubu: BLS ana grupları, uygulama kategorileri; TürKomp'ta grup yok)
+- Toplu analiz: birkaç menü ya da geriçağırma (ör. 3 günlük besin tüketim kaydı) ortalama bir gün
+  olarak TÜBER'le karşılaştırılır. Menü listesinde "Toplu analiz"; danışan dosyasında iki ve daha çok
+  geriçağırma varsa "N günün ortalama analizi"
+- Analiz raporu (PDF / paylaş): makro, vitamin-mineral, öğün, grup ve besin listesi bölümleri
+  açılıp kapatılır; durum gri tonlu baskıda da okunsun diye sözle yazılır
 - Menü yazım kuralları: ara öğünde ekmek yerine galeta, karbonhidratı protein ya da yağlı tohumla
   eşleme, gece peynir/peynir-ekmek yok, bulgur pilavının yanına ekmek yok, meyve ara öğünde;
   çorba ve sıvılar başa, ekmek sona — tek dokunuşla yazım sırasına dizme (geri alınabilir)

@@ -4064,6 +4064,156 @@ function ornekDurum(tema) {
   uiEkle('Analiz ekranı veri bankasını kendisi yüklüyor', 'true|true|10', yk.analiz);
   uiEkle('Menü ekranı veri bankasını kendisi yüklüyor', 'yüklendi', yk.menu);
   uiEkle('Menü ekranı cihazda olmayan veri bankasında döngüye girmiyor', 0, yk.dongu);
+
+  /* ---- Toplu analiz, besin grubu ve analiz raporu ----
+     Elle hesap (BLS kaynak dosyası ve TürKomp fixture'ı, 100 g'da):
+       M111300 süt 62 kcal, P 3,55, Ca 117 · G561100 domates 22 kcal, P 0,95, Ca 10
+       fixture 1 peynir 300 kcal, P 20, Ca 500
+     t1 (25 Kas): süt 200 g kahvaltı, domates 100 g öğle → 146 kcal, P 8,05, Ca 244
+     t2 (26 Kas): süt 100 g kahvaltı, peynir 50 g akşam  → 212 kcal, P 13,55, Ca 367
+     Ortalama gün: 179 kcal, P 10,8, Ca 305,5 (4 kaydın 4'ünde ölçülmüş)
+     Öğün: kahvaltı (124 + 62) / 2 = 93, öğle 22 / 2 = 11, akşam 150 / 2 = 75
+     Grup: süt (BLS M) 93 kcal, P (7,1 + 3,55) / 2 = 5,325, 2 kayıt; TürKomp 75, P 5,
+       1 kayıt; sebzeler (BLS G) 11, P 0,475, 1 kayıt — enerjiye göre bu sırada
+     Katkı (enerji): süt ort. (200 + 100) / 2 = 150 g/gün, 2/2 gün; peynir 25 g, 1/2;
+       domates 50 g, 1/2
+     Kıyas: kadın, doğum 15.06.1996 → ilk menü tarihinde 30 yaş; Ca hedefi 950–1000
+       PRI, renk üst uca göre: 305,5 / 1000 = %31 → "düşük"
+     Protein E%: 10,8 × 4 / 179 = %24,1 → TÜBER 10–20 "üstünde"
+     Sodyum (süt 34,9, domates 4 mg/100 g; peynirde ölçülmemiş): t1 73,8, t2 34,9 →
+       ort. 54,35 mg; AI 2000 üst hedef: %3 → "üst sınırın altında"
+     Tiamin hedefi enerjiye bağlı: hedefi olan ilk menü t2 (2000 kcal) → 0,4 × 2 = 0,8 mg
+     t5: sığır ciğeri (V531100) 20 g → retinol 19630 × 0,2 = 3926 µg > UL 3000 */
+  await sayfa.setViewportSize({ width: 390, height: 844 });
+  const tp = await sayfa.evaluate(async (tkMetin) => {
+    await DA.need(['bls', 'blsSozluk', 'tuber', 'porsiyonBesin']);
+    await DA.turkomp.icerAktar(tkMetin, 'turkomp-ornek.json');
+    const S = DA.state(), o = {}, r6 = (x) => Math.round(x * 1e6) / 1e6;
+    S.clients.push({ id: 'toptest', name: 'Toplu Deneme', sex: 'K', bdate: '1996-06-15', meas: [] });
+    S.clients.push({ id: 'toptest2', name: 'Başka Danışan', sex: 'E', bdate: '1980-01-01', meas: [] });
+    const yap = (id, d, c, meals, tur) => {
+      const m = DA.foods.yeniMenu();
+      Object.assign(m, { id, title: 'Toplu ' + id, date: d, c, client: '', tur: tur || '' });
+      Object.keys(meals).forEach((k) => { m.meals[k] = meals[k].map((x) => ({ id: x[0], n: '', g: x[1] })); });
+      S.menus.unshift(m);
+    };
+    yap('t1', '2026-11-25', 'toptest', { 'Kahvaltı': [['vb-bls-M111300', 200]], 'Öğle': [['vb-bls-G561100', 100]] }, 'geri');
+    yap('t2', '2026-11-26', 'toptest', { 'Kahvaltı': [['vb-bls-M111300', 100]], 'Akşam': [['vb-tk-1', 50]] }, 'geri');
+    S.menus[0].target = { kcal: 2000, p: 80, c: 250, f: 70 };
+    yap('t3', '2026-11-27', 'toptest2', { 'Öğle': [['vb-bls-G561100', 100]] });
+    yap('t5', '2026-11-27', 'toptest', { 'Öğle': [['vb-bls-V531100', 20]] });
+    yap('t6', '2026-11-27', '', { 'Öğle': [['vb-bls-G561100', 100]] });
+    DA.save();
+    const bul = (s) => (document.querySelector(s) || {}).textContent || '';
+    /* hesap: yinelenen ve bulunamayan kimlik atılır */
+    const L = DA.analiz.menuleriBul('t1,t1,t2,yok'), A = DA.analiz.hesapla(L);
+    o.bul = L.map((m) => m.id).join(',') + '|' + A.G;
+    o.top = [r6(A.top.kcal.t), r6(A.top.prot.t), r6(A.top.ca.t) + '/' + A.top.ca.n + '/' + A.top.ca.N].join('|');
+    o.ogun = A.ogun.map((x) => x.og + ':' + r6(x.x.kcal)).join(',');
+    o.grup = A.grup.map((g) => [g.ad, g.kaynak, g.n, r6(g.kcal), r6(g.prot)].join('|')).join(';');
+    const A1 = DA.analiz.hesapla(S.menus.find((m) => m.id === 't1'));
+    o.tek = A1.G + '|' + r6(A1.top.kcal.t);
+    /* TÜBER porsiyon tablosunun "Sebzeler"i ile BLS'nin "Sebzeler"i aynı ad
+       taşıyor ama ayrı sınıflama: tek satırda birleşmemeli */
+    const tbSebze = DA.foods.all().find((f) => f.tuber && f.cat === 'Sebzeler');
+    const Ag = DA.analiz.hesapla({ meals: { 'Öğle': [{ id: 'vb-bls-G561100', g: 100 }, { id: tbSebze ? tbSebze.id : 'yok', g: 100 }] } });
+    o.grupAyri = Ag.grup.filter((g) => g.ad === 'Sebzeler').map((g) => g.kaynak).sort().join(',');
+    /* ekran */
+    location.hash = 'analiz/t1,t1,t2,yok'; DA.render(false);
+    o.ekran = [bul('#title'), !!document.querySelector('#anToplu'), /^1 menü bulunamadı/.test(bul('#anKayip')), !document.querySelector('#anFarkli'), bul('#anKisi')].join('|');
+    o.katki = Array.from(document.querySelectorAll('#anKatkiListe .li')).map((x) => (x.querySelector('.muted.tiny') || {}).textContent).join(';');
+    o.grupEkran = document.querySelectorAll('#anGrup tbody tr').length;
+    location.hash = 'analiz/t1,t3'; DA.render(false);
+    o.farkli = !!document.querySelector('#anFarkli') + '|' + bul('#anKisi');
+    /* ilk menü danışansız: kıyas yine bağlı menünün danışanından */
+    location.hash = 'analiz/t6,t1'; DA.render(false);
+    o.bagli = !document.querySelector('#anFarkli') + '|' + bul('#anKisi');
+    /* çıktı */
+    /* sıra bilerek ters: tarih aralığı menü sırasından değil tarihten */
+    location.hash = 'yazdir/analiz/t2,t1'; DA.render(false);
+    let pd = document.querySelector('#anYazdir') || document.createElement('div');
+    const hucre = (k, i) => { const r = pd.querySelector('tr[data-k="' + k + '"]'); return r ? r.children[i].innerText.replace(/\n/g, ' ') : 'yok'; };
+    o.yazNa = hucre('na', 3) + ' | ' + hucre('b1', 2);
+    const mk = pd.querySelector('.blok table tbody tr');
+    o.yazMakro = mk ? Array.from(mk.children).map((td) => td.textContent).join('|') : 'yok';
+    o.yaz = bul('#anYazdir h2') + '|' + bul('#anYazdir .alt');
+    const ca = pd.querySelector('tr[data-k="ca"]');
+    o.yazCa = ca ? Array.from(ca.children).slice(2).map((td) => td.innerText.replace(/\n/g, ' ')).join(' | ') : 'yok';
+    o.yazGrup = pd.querySelectorAll('#anYzGrup tbody tr').length + '|' + pd.querySelectorAll('#anYzBesin tbody tr').length;
+    o.tasma = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+    DA.actions.ciktiBolum({ dataset: { tur: 'analiz', k: 'grup' } });
+    o.kapali = !document.querySelector('#anYzGrup') + '|' + !!document.querySelector('#anYzMikro');
+    DA.actions.ciktiHepsi({ dataset: { tur: 'analiz' } });
+    o.kapali += '|' + !!document.querySelector('#anYzGrup');
+    location.hash = 'yazdir/analiz/t1'; DA.render(false);
+    o.tekYaz = bul('#anYazdir h2') + '|' + bul('#anYzBesin .mh') + '|' + /200 g/.test(bul('#anYzBesin'));
+    location.hash = 'yazdir/analiz/t5'; DA.render(false);
+    o.ulYaz = !!document.querySelector('#anYzMikro [data-ul=retinol]');
+    /* kıyas kişisi yoksa TÜBER bölümleri basılmaz */
+    const eskiP = S.profile, eskiU = S.ui.analiz; S.profile = {}; delete S.ui.analiz;
+    location.hash = 'yazdir/analiz/t6'; DA.render(false);
+    o.kisiYok = !!document.querySelector('#anYzKisiYok') + '|' + !document.querySelector('#anYzMikro') + '|' + !!document.querySelector('#anYzGrup');
+    S.profile = eskiP; if (eskiU) S.ui.analiz = eskiU;
+    /* dokunma hedefleri */
+    o.kucuk = [];
+    ['analiz/t1,t2', 'yazdir/analiz/t1,t2', 'menu'].forEach((yol) => {
+      location.hash = yol; DA.render(false);
+      document.querySelectorAll('button,a,input,select,textarea').forEach((el) => {
+        const b = el.getBoundingClientRect();
+        if (!b.width || !b.height || el.type === 'checkbox') return;
+        if (el.tagName === 'A' && getComputedStyle(el).display.indexOf('inline') === 0) return;
+        if (b.width < 44 || b.height < 44) o.kucuk.push(yol + ' ' + el.tagName + '.' + String(el.className).split(' ')[0]);
+      });
+    });
+    o.kucuk = o.kucuk.join(' · ');
+    /* menü listesinden seçim */
+    location.hash = 'menu'; DA.render(false);
+    o.secim = !!document.querySelector('[data-act=topluAnalizSec]') + '|';
+    DA.actions.topluAnalizSec();
+    o.secim += document.querySelectorAll('#topluSecim input').length === S.menus.length;
+    const once = location.hash;
+    DA.actions.topluAnalizAc();
+    o.secim += '|' + (location.hash === once);
+    ['t1', 't2'].forEach((id) => { const x = document.querySelector('#topluSecim input[value="' + id + '"]'); if (x) x.checked = true; });
+    DA.actions.topluAnalizAc();
+    o.secim += '|' + location.hash;
+    /* danışan dosyası: iki geriçağırmanın ortalaması */
+    location.hash = 'danisan/toptest'; DA.render(false);
+    const go = document.querySelector('#geriOrt');
+    o.dosya = go ? go.getAttribute('href') + '|' + go.textContent.trim() : 'yok';
+    /* temizlik */
+    S.menus = S.menus.filter((m) => !/^t[1-6]$/.test(m.id));
+    S.clients = S.clients.filter((c) => c.id !== 'toptest' && c.id !== 'toptest2');
+    await DA.turkomp.sil(); DA.save();
+    return o;
+  }, tkDosya);
+  await sayfa.setViewportSize({ width: 430, height: 930 });
+  uiEkle('Toplu analiz: yinelenen ve bulunamayan menü atılıyor', 't1,t2|2', tp.bul);
+  uiEkle('Toplu analiz: günlük ortalama (enerji, protein, Ca 4/4)', '179|10.8|305.5/4/4', tp.top);
+  uiEkle('Toplu analiz: öğünlere göre ortalama', 'Kahvaltı:93,Öğle:11,Akşam:75', tp.ogun);
+  uiEkle('Analiz: besin gruplarına göre (BLS grubu, TürKomp grupsuz, enerji sırası)',
+    'Süt ve süt ürünleri|BLS|2|93|5.325;Grup bilgisi yok|TürKomp|1|75|5;Sebzeler|BLS|1|11|0.475', tp.grup);
+  uiEkle('Tek menü analizi bölünmüyor', '1|146', tp.tek);
+  uiEkle('Analiz: aynı adlı gruplar kaynağa göre ayrı (BLS ve TÜBER "Sebzeler")', 'BLS,uygulama', tp.grupAyri);
+  uiEkle('Toplu analiz ekranı: başlık, menü listesi, kayıp uyarısı, kıyas kişisi',
+    'Toplu besin analizi|true|true|true|Kıyas: Kadın, 30 yaş — danışan (Toplu Deneme) · TÜBER 2022', tp.ekran);
+  uiEkle('Toplu analiz: katkıda aynı besin birleşiyor', 'ort. 150 g/gün · 2/2 gün;ort. 25 g/gün · 1/2 gün;ort. 50 g/gün · 1/2 gün', tp.katki);
+  uiEkle('Analiz ekranında besin grubu tablosu', 3, tp.grupEkran);
+  uiEkle('Toplu analiz: farklı danışan uyarısı, kıyas bağlı danışandan', 'true|Kıyas: Kadın, 30 yaş — danışan (Toplu Deneme) · TÜBER 2022', tp.farkli);
+  uiEkle('Toplu analiz: ilk menü danışansızsa kıyas bağlı menüden', 'true|Kıyas: Kadın, 30 yaş — danışan (Toplu Deneme) · TÜBER 2022', tp.bagli);
+  uiEkle('Analiz raporu: sodyum üst hedef sözü, tiamin hedefi menü enerjisinden', '%3 üst sınırın altında | 0,8 mg PRI', tp.yazNa);
+  uiEkle('Analiz raporu: makro durumu sözle', 'Protein (E%)|%24,1|10–20|üstünde', tp.yazMakro);
+  uiEkle('Analiz raporu: başlık ve alt başlık', 'Toplu besin analizi|2 günün ortalaması · 25 Kas 2026 – 26 Kas 2026 · Toplu Deneme', tp.yaz);
+  uiEkle('Analiz raporu: durum sözle (gri tonlu baskı)', '950–1000 mg PRI | %31 düşük', tp.yazCa);
+  uiEkle('Analiz raporu: grup tablosu ve gün listesi', '3|2', tp.yazGrup);
+  uiEkle('Analiz raporu 390 px’te yatay taşmıyor', 0, tp.tasma);
+  uiEkle('Analiz raporu: bölüm kapatılıp açılıyor', 'true|true|true', tp.kapali);
+  uiEkle('Analiz raporu (tek menü): besin listesi öğün öğün', 'Besin analizi|Kahvaltı|true', tp.tekYaz);
+  uiEkle('Analiz raporu: retinol UL uyarısı', true, tp.ulYaz);
+  uiEkle('Analiz raporu: kıyas kişisi yoksa TÜBER bölümü yok', 'true|true|true', tp.kisiYok);
+  uiEkle('Toplu analiz ve rapor: dokunma hedefleri 44 px', '', tp.kucuk);
+  uiEkle('Menü listesinden toplu analiz seçimi', 'true|true|true|#/analiz/t2,t1', tp.secim);
+  uiEkle('Danışan dosyası: geriçağırmaların ortalaması', '#/analiz/t2,t1|2 günün ortalama analizi', tp.dosya);
   uiEkle('Analiz ekranı: kıyas kişisi ve uygulama besini notu', 'Kıyas: Kadın, 30 yaş — danışan (Analiz Test) · TÜBER 2022|true', an.kisiYazi + '|' + an.uyg);
   uiEkle('Analiz: katkı sıralaması', 'Peynir, beyaz, deneme Kahvaltı · 50 g 250 mg · %50 || Whole milk, fresh, 3.5 % fat, pasteurised Kahvaltı · 200 g 234 mg · %47 || Tomato raw Öğle · 150 g 15 mg · %3', an.katki);
   uiEkle('Analiz: UL (Ca var, Mg yok, retinol, folik asit; RE satırında yok)', 'true,false,true,true,false', an.ul);

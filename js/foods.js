@@ -385,6 +385,7 @@
         }).join('') + '</div>' : DA.emptyState('menu', { baslik: 'Henüz menü yok',
             aciklama: 'Öğün öğün besin ekle; enerji, makro ve mikro besin toplamları hedefinle karşılaştırılsın.',
             eylem: { act: 'menuNew', etiket: 'İlk menüyü oluştur', ico: 'plus' } })) +
+          (list.length > 1 ? '<button class="btn sec block mt" data-act="topluAnalizSec">' + DA.icon('bars') + ' Toplu analiz (birkaç günün ortalaması)</button>' : '') +
           '<button class="fab" data-act="menuNew" aria-label="Yeni menü">' + DA.icon('plus') + '</button>'
       };
     }
@@ -495,6 +496,22 @@
     const m = DA.state().menus.find((x) => x.id === el.dataset.m); if (!m) return;
     m[el.dataset.f] = el.value; DA.save();
     if (el.dataset.f === 'title') DA.$('#title').textContent = el.value || 'Menü';
+  };
+  /* Toplu analiz: 3 günlük besin tüketim kaydı ya da birkaç geriçağırma
+     tek tek değil, ortalama bir gün olarak TÜBER'le karşılaştırılır. */
+  DA.actions.topluAnalizSec = () => {
+    const list = DA.state().menus;
+    DA.sheet('Toplu analiz', '<p class="muted small">Ortalaması alınacak menüleri seç. Her menü bir gün sayılır.</p><div class="list" id="topluSecim">' +
+      list.map((m) => '<label class="li"><input type="checkbox" value="' + esc(m.id) + '"><span class="grow"><div class="t">' + esc(m.title) +
+        (m.tur === 'geri' ? ' <span class="muted tiny">geriçağırma</span>' : '') + '</div><div class="s">' + esc(DA.fdate(m.date)) +
+        (danisanAdi(m) ? ' · ' + esc(danisanAdi(m)) : '') + ' · ' + fmt(menuTotals(m).kcal, 0) + ' kcal</div></span></label>').join('') + '</div>' +
+      '<button class="btn block mt" data-act="topluAnalizAc">' + DA.icon('bars') + ' Seçilenleri analiz et</button>');
+  };
+  DA.actions.topluAnalizAc = () => {
+    const ids = DA.$$('#topluSecim input:checked').map((x) => x.value);
+    if (!ids.length) return DA.toast('En az bir menü seç');
+    DA.closeSheet();
+    DA.go('analiz/' + ids.join(','));
   };
   DA.actions.menuNew = () => { const m = newMenu(); DA.state().menus.unshift(m); DA.save(); DA.go('menu/' + m.id); };
   DA.actions.menuDelete = (el) => {
@@ -705,6 +722,7 @@
     if (parts[0] === 'toplu' && DA.views._printToplu) return DA.views._printToplu(parts.slice(1));
     if (parts[0] === 'sporkh' && DA.views._printSporKh) return DA.views._printSporKh(parts.slice(1));
     if (parts[0] === 'ornekmenu' && DA.views._printOrnek) return DA.views._printOrnek(parts.slice(1));
+    if (parts[0] === 'analiz' && DA.views._printAnaliz) return DA.views._printAnaliz(parts.slice(1));
     return { title: 'Yazdır', html: '<div class="card">Bulunamadı.</div>' };
   };
   DA.actions.doPrint = () => window.print();

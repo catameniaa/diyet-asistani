@@ -140,10 +140,15 @@
       esc(m.title || 'Menü') + '</div><div class="s">' + esc(DA.fdate(m.date)) + (kcal(m) != null ? ' · ' + fmt(kcal(m), 0) + ' kcal' : '') +
       '</div></span></a>').join('') + '</div>' : '';
   }
+  /* İki ve daha çok gün girilince ortalama bir gün de analiz edilir: tek
+     günlük geriçağırma alışılmış alımı yansıtmaz. */
   function geriKarti(c) {
+    const g = menuler(c, true);
     return '<div class="card"><div class="row between"><h2>24 saatlik geriçağırma</h2>' +
       '<button class="btn sec sm" data-act="dosyaMenu" data-id="' + esc(c.id) + '" data-tur="geri">' + icon('plus') + ' Ekle</button></div>' +
-      (menuListesi(c, true) || '<p class="muted small">Danışanın bir gününü besin besin gir; enerji, makro ve mikro besin toplamı hedefle karşılaştırılır.</p>') + '</div>';
+      (menuListesi(c, true) || '<p class="muted small">Danışanın bir gününü besin besin gir; enerji, makro ve mikro besin toplamı hedefle karşılaştırılır.</p>') +
+      (g.length > 1 ? '<a class="btn sec block mt-s" id="geriOrt" href="#/analiz/' + g.map((m) => esc(m.id)).join(',') + '">' + icon('bars') + ' ' +
+        g.length + ' günün ortalama analizi</a>' : '') + '</div>';
   }
   function menuKarti(c) {
     return '<div class="card"><div class="row between"><h2>Menüler</h2>' +

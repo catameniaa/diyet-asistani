@@ -14,7 +14,12 @@
      uygulama  makrolar + TÜBER Ek 2.3.1 porsiyon panelinden tanımı açık olanlar
 
    Eksik değer SIFIR DEĞİLDİR: bir ögesi ölçülmemiş besin toplama girmez ve
-   o öge "en az" diye işaretlenir; kaç besinde veri olmadığı yazılır. */
+   o öge "en az" diye işaretlenir; kaç besinde veri olmadığı yazılır.
+
+   Toplu analiz (#/analiz/<menü>,<menü>,…): birkaç günün (ör. 3 günlük besin
+   tüketim kaydı, birkaç geriçağırma) günlük ortalaması. Her besinin katkısı
+   gün sayısına bölünür; böylece toplamlar, öğün dağılımı ve TÜBER kıyası
+   "ortalama bir gün" içindir. */
 (function () {
   'use strict';
   const { esc, fmt } = DA;
@@ -127,16 +132,32 @@
     return v;
   }
 
-  /* ---- hesap ---- */
-  function hesapla(m) {
+  /* Besin grubu: her kaynağın kendi sınıflaması (BeBiS de BLS ana gruplarını
+     gösterir). TÜBER besin gruplarına eşlenmedi: BLS "E" yumurtayla makarnayı,
+     "H" baklagille kuruyemişi bir arada tutuyor; alt gruba inen bir eşleme ayrı
+     bir sınıflama kararıdır. TürKomp dosyasında grup bilgisi yok. */
+  function grupBul(it, kaynak) {
+    const id = String(it.id || '');
+    if (kaynak === 'yok') return { ad: 'Veri bankası bu cihazda yok', kaynak: '' };
+    if (kaynak === 'bls') return { ad: DA.data.bls.grup[id.slice(7, 8)] || 'Grubu bilinmiyor', kaynak: 'BLS' };
+    if (kaynak === 'turkomp') return { ad: 'Grup bilgisi yok', kaynak: 'TürKomp' };
+    const f = DA.foods.get(id);
+    return { ad: (f && f.cat) || 'Grubu bilinmiyor', kaynak: 'uygulama' };
+  }
+
+  /* ---- hesap ----
+     Tek menü ya da menü dizisi. Dizide her besinin değeri gün sayısına (G)
+     bölünür: toplam, öğün ve grup dağılımı ortalama bir günü anlatır. */
+  function hesapla(mler) {
+    const L = Array.isArray(mler) ? mler : [mler], G = L.length || 1;
     const O = ogeler(), ogunler = DA.foods.ogunler, satirlar = [];
-    ogunler.forEach((og) => (m.meals[og] || []).forEach((it) => {
+    L.forEach((m, gun) => ogunler.forEach((og) => ((m && m.meals && m.meals[og]) || []).forEach((it) => {
       if (!(it.g > 0)) return;
-      const ve = vektor(it), k = it.g / 100, v = {};
+      const ve = vektor(it), k = it.g / 100 / G, v = {};
       Object.keys(ve.v).forEach((a) => { v[a] = ve.v[a] * k; });
       const f = DA.foods.ogeBesin(it);
-      satirlar.push({ og, ad: (f && f.n) || it.n || it.id, g: it.g, kaynak: ve.kaynak, v });
-    }));
+      satirlar.push({ og, gun, id: String(it.id || ''), ad: (f && f.n) || it.n || it.id, g: it.g, kaynak: ve.kaynak, grup: grupBul(it, ve.kaynak), v });
+    })));
     const N = satirlar.length, top = {};
     O.forEach((o) => {
       let t = 0, n = 0;
@@ -148,7 +169,15 @@
       ['kcal', 'prot', 'kh', 'yag'].forEach((a) => { x[a] = l.reduce((z, s) => z + (s.v[a] || 0), 0); });
       return { og, n: l.length, x };
     }).filter((x) => x.n);
-    return { O, satirlar, top, ogun, N };
+    /* grup: enerji ve proteine göre, en çok enerji verenden aza */
+    const gIdx = {}, grup = [];
+    satirlar.forEach((s) => {
+      const a = s.grup.kaynak + '|' + s.grup.ad;
+      if (!gIdx[a]) { gIdx[a] = { ad: s.grup.ad, kaynak: s.grup.kaynak, n: 0, kcal: 0, prot: 0 }; grup.push(gIdx[a]); }
+      gIdx[a].n++; gIdx[a].kcal += s.v.kcal || 0; gIdx[a].prot += s.v.prot || 0;
+    });
+    grup.sort((a, b) => b.kcal - a.kcal || b.prot - a.prot);
+    return { O, satirlar, top, ogun, grup, N, G };
   }
 
   /* TÜBER satırı: önce cinsiyet satırları, eşleşmezse çocuk (ortak) satırları.
@@ -241,77 +270,97 @@
 
   /* ---- görünüm ---- */
   const yaz = (x) => DA.vb.yaz(x);
+  /* Karşılama durumu: ekrandaki renk ve çıktıdaki söz aynı karardan çıksın */
+  function durum(oran, tur, ust) {
+    if (ust) return oran > 1 ? 'warn' : 'ok';
+    if (oran >= 1) return 'ok';
+    if (tur === 'AI') return 'info';
+    return oran >= DUSUK ? 'warn' : 'bad';
+  }
   function rozet(oran, tur, ust) {
     if (oran == null) return '—';
-    const y = '%' + fmt(oran * 100, 0);
-    let ton;
-    if (ust) ton = oran > 1 ? 'warn' : 'ok';
-    else if (oran >= 1) ton = 'ok';
-    else if (tur === 'AI') ton = 'info';
-    else ton = oran >= DUSUK ? 'warn' : 'bad';
-    return '<span class="badge ' + ton + '">' + y + '</span>';
+    return '<span class="badge ' + durum(oran, tur, ust) + '">%' + fmt(oran * 100, 0) + '</span>';
   }
   function miktar(o, x) {
     const eksik = x.n < x.N;
     return (eksik ? '≥ ' : '') + '<b>' + yaz(x.t) + '</b>' + DA.birim(o.birim);
   }
 
-  function ozetKart(A, ki) {
+  /* Makro satırları: ekran ve çıktı aynı karardan beslenir.
+     durum: 'alt' | 'ust' | 'uygun' | null (hedef ya da değer yok) */
+  function makroSatirlar(A, ki) {
     const t = A.top, e = t.kcal.t, M = makroHedef(ki);
-    const sat = (ad, deger, hedef, durum) => '<tr><td>' + ad + '</td><td class="n">' + deger + '</td><td class="n muted">' + hedef + '</td><td class="n">' + durum + '</td></tr>';
     const ep = (k, kat) => (e > 0 ? t[k].t * kat / e * 100 : null);
     const aralikYaz = (a) => (a ? (a[0] === a[1] ? fmt(a[0], 1) : fmt(a[0], 1) + '–' + fmt(a[1], 1)) : '—');
-    const icinde = (x, a) => {
-      if (x == null || !a) return '—';
-      if (x < a[0]) return '<span class="badge warn">altında</span>';
-      if (a[0] !== a[1] && x > a[1]) return '<span class="badge warn">üstünde</span>';
-      return '<span class="badge ok">uygun</span>';
-    };
+    const icinde = (x, a) => (x == null || !a ? null : x < a[0] ? 'alt' : a[0] !== a[1] && x > a[1] ? 'ust' : 'uygun');
     const ea = (k, kat) => { const x = ep(k, kat); return x == null ? '—' : '%' + fmt(x, 1); };
     const epadha = t.epa.n || t.dha.n ? (t.epa.t + t.dha.t) * 1000 : null;
+    return [
+      { ad: 'Protein (E%)', deger: ea('prot', 4), hedef: aralikYaz(M.prot), durum: icinde(ep('prot', 4), M.prot) },
+      { ad: 'Karbonhidrat (E%)', deger: ea('kh', 4), hedef: aralikYaz(M.kh), durum: icinde(ep('kh', 4), M.kh) },
+      { ad: 'Yağ (E%)', deger: ea('yag', 9), hedef: aralikYaz(M.yag), durum: icinde(ep('yag', 9), M.yag) },
+      { ad: 'ALA (E%)', deger: ea('ala', 9), hedef: M.ala ? '≥ ' + aralikYaz(M.ala) : '—', durum: icinde(ep('ala', 9), M.ala) },
+      { ad: 'LA (E%)', deger: ea('la', 9), hedef: M.la ? '≥ ' + aralikYaz(M.la) : '—', durum: icinde(ep('la', 9), M.la) },
+      { ad: 'EPA + DHA (mg)', deger: epadha == null ? '—' : fmt(epadha, 0), hedef: M.epadha ? '≥ ' + fmt(M.epadha, 0) : '—',
+        durum: icinde(epadha, M.epadha ? [M.epadha, M.epadha] : null) },
+      { ad: 'Posa (g)', deger: t.lif.n ? (t.lif.n < t.lif.N ? '≥ ' : '') + fmt(t.lif.t, 1) : '—', hedef: M.lif ? '≥ ' + fmt(M.lif, 0) : '—',
+        durum: icinde(t.lif.n ? t.lif.t : null, M.lif ? [M.lif, M.lif] : null) },
+      { ad: 'Karbonhidrat (g)', deger: fmt(t.kh.t, 0), hedef: M.khG ? '≥ ' + fmt(M.khG, 0) : '—', durum: icinde(t.kh.t, M.khG ? [M.khG, M.khG] : null) }
+    ];
+  }
+  const MAKRO_ROZET = { alt: '<span class="badge warn">altında</span>', ust: '<span class="badge warn">üstünde</span>', uygun: '<span class="badge ok">uygun</span>' };
+
+  function ozetKart(A, ki) {
+    const t = A.top, e = t.kcal.t;
     return '<div class="card"><h2 style="margin-top:0">Enerji ve makro dağılımı</h2>' +
       '<div class="bls-ozet"><div class="stat"><div class="v">' + fmt(e, 0) + DA.birim('kcal') + '</div><div class="l">enerji</div></div>' +
       '<div class="stat"><div class="v">' + yaz(t.prot.t) + DA.birim('g') + '</div><div class="l">protein</div></div>' +
       '<div class="stat"><div class="v">' + yaz(t.yag.t) + DA.birim('g') + '</div><div class="l">yağ</div></div>' +
       '<div class="stat"><div class="v">' + yaz(t.kh.t) + DA.birim('g') + '</div><div class="l">KH</div></div></div>' +
-      '<div class="scrollx mt-s"><table class="t" id="anMakro"><thead><tr><th>Öge</th><th class="n">Menü</th><th class="n">TÜBER</th><th class="n">Durum</th></tr></thead><tbody>' +
-      sat('Protein (E%)', ea('prot', 4), aralikYaz(M.prot), icinde(ep('prot', 4), M.prot)) +
-      sat('Karbonhidrat (E%)', ea('kh', 4), aralikYaz(M.kh), icinde(ep('kh', 4), M.kh)) +
-      sat('Yağ (E%)', ea('yag', 9), aralikYaz(M.yag), icinde(ep('yag', 9), M.yag)) +
-      sat('ALA (E%)', ea('ala', 9), M.ala ? '≥ ' + aralikYaz(M.ala) : '—', icinde(ep('ala', 9), M.ala)) +
-      sat('LA (E%)', ea('la', 9), M.la ? '≥ ' + aralikYaz(M.la) : '—', icinde(ep('la', 9), M.la)) +
-      sat('EPA + DHA (mg)', epadha == null ? '—' : fmt(epadha, 0), M.epadha ? '≥ ' + fmt(M.epadha, 0) : '—', icinde(epadha, M.epadha ? [M.epadha, M.epadha] : null)) +
-      sat('Posa (g)', t.lif.n ? (t.lif.n < t.lif.N ? '≥ ' : '') + fmt(t.lif.t, 1) : '—', M.lif ? '≥ ' + fmt(M.lif, 0) : '—', icinde(t.lif.n ? t.lif.t : null, M.lif ? [M.lif, M.lif] : null)) +
-      sat('Karbonhidrat (g)', fmt(t.kh.t, 0), M.khG ? '≥ ' + fmt(M.khG, 0) : '—', icinde(t.kh.t, M.khG ? [M.khG, M.khG] : null)) +
+      '<div class="scrollx mt-s"><table class="t" id="anMakro"><thead><tr><th>Öge</th><th class="n">' + (A.G > 1 ? 'Ort.' : 'Menü') + '</th><th class="n">TÜBER</th><th class="n">Durum</th></tr></thead><tbody>' +
+      makroSatirlar(A, ki).map((r) => '<tr><td>' + r.ad + '</td><td class="n">' + r.deger + '</td><td class="n muted">' + r.hedef + '</td><td class="n">' +
+        (MAKRO_ROZET[r.durum] || '—') + '</td></tr>').join('') +
       '</tbody></table></div><p class="muted tiny" style="margin-bottom:0">E% genel katsayılarla (protein ve karbonhidrat 4, yağ ve ' +
       'yağ asitleri 9 kcal/g). TÜBER 2022 Ek 1.2 / 1.3 (makro referans alım aralıkları, AI).</p></div>';
   }
 
+  /* Vitamin-mineral satırları: hedefi olan ögeler. Aralıklı hedefte (demir,
+     çinko) renk üst uca göre, alt uca oran ayrıca yazılır. */
+  function mikroSatirlar(A, H) {
+    return A.O.filter((o) => H[o.k] && (H[o.k].a != null)).map((o) => {
+      const h = H[o.k], x = A.top[o.k], veri = x.n > 0;
+      const oranA = veri && h.a > 0 ? x.t / h.a : null, oranB = veri && h.b > 0 ? x.t / h.b : null;
+      const tek = h.a === h.b, oran = tek ? oranA : oranB;
+      return { o, h, x, veri, tek, oranA, oranB, oran, durum: oran == null ? null : durum(oran, h.tur, UST_HEDEF[o.k]),
+        ul: !!(h.ul && veri && x.t > h.ul) };
+    });
+  }
+  /* Biçime özel UL: hazır A vitamini (retinol) ve sentetik folik asit ayrı denetlenir */
+  const bicimUl = (A, H) => ['retinol', 'folik'].filter((k) => H[k] && H[k].ul && A.top[k].n && A.top[k].t > H[k].ul)
+    .map((k) => ({ k, o: A.O.find((x) => x.k === k), t: A.top[k].t, ul: H[k].ul }));
+  const bicimYazi = (b) => b.o.ad + ' ' + yaz(b.t) + ' ' + b.o.birim + ': UL (' + yaz(b.ul) + ' ' + b.o.birim + ') aşıldı. Bu UL yalnız ' +
+    (b.k === 'retinol' ? 'hazır A vitamini (retinol)' : 'sentetik folik asit') + ' içindir.';
+  const hedefYazi = (h) => (h.a === h.b ? yaz(h.a) : yaz(h.a) + '–' + yaz(h.b));
+
   function mikroKart(A, ki, H, enerji) {
-    const sat = A.O.filter((o) => H[o.k] && (H[o.k].a != null)).map((o) => {
-      const h = H[o.k], x = A.top[o.k];
-      const veri = x.n > 0, oranA = veri && h.a > 0 ? x.t / h.a : null, oranB = veri && h.b > 0 ? x.t / h.b : null;
-      const hedef = (h.a === h.b ? yaz(h.a) : yaz(h.a) + '–' + yaz(h.b)) + ' <span class="tiny">' + esc(h.tur) + '</span>';
-      const ul = h.ul && veri && x.t > h.ul ? '<span class="badge bad" style="display:table;margin-left:auto">UL aşıldı</span>' : '';
-      const yuzde = !veri ? '<span class="muted">veri yok</span>'
-        : h.a === h.b ? rozet(oranA, h.tur, UST_HEDEF[o.k]) : rozet(oranB, h.tur, UST_HEDEF[o.k]) +
-          '<span class="tiny muted" style="display:block">alt uca %' + fmt(oranA * 100, 0) + '</span>';
+    const sat = mikroSatirlar(A, H).map((r) => {
+      const o = r.o, x = r.x;
+      const hedef = hedefYazi(r.h) + ' <span class="tiny">' + esc(r.h.tur) + '</span>';
+      const ul = r.ul ? '<span class="badge bad" style="display:table;margin-left:auto">UL aşıldı</span>' : '';
+      const yuzde = !r.veri ? '<span class="muted">veri yok</span>'
+        : r.tek ? rozet(r.oranA, r.h.tur, UST_HEDEF[o.k]) : rozet(r.oranB, r.h.tur, UST_HEDEF[o.k]) +
+          '<span class="tiny muted" style="display:block">alt uca %' + fmt(r.oranA * 100, 0) + '</span>';
       /* Hedef yüzdenin altında küçük yazılır: dört sütun 390 px'lik ekrana
          sığmıyor, yüzde sütunu kaydırmanın dışında kalıyordu. */
-      return '<tr data-k="' + o.k + '"><td>' + esc(o.ad) + (x.n < x.N && veri ? '<span class="tiny muted" style="display:block">' + (x.N - x.n) + '/' + x.N + ' besinde veri yok</span>' : '') +
-        '</td><td class="n">' + (veri ? miktar(o, x) : '—') + '</td><td class="n">' + yuzde + ul +
+      return '<tr data-k="' + o.k + '"><td>' + esc(o.ad) + (x.n < x.N && r.veri ? '<span class="tiny muted" style="display:block">' + (x.N - x.n) + '/' + x.N + ' besinde veri yok</span>' : '') +
+        '</td><td class="n">' + (r.veri ? miktar(o, x) : '—') + '</td><td class="n">' + yuzde + ul +
         '<span class="tiny muted" style="display:block">' + hedef + '</span></td></tr>';
     });
-    /* Biçime özel UL: hazır A vitamini (retinol) ve sentetik folik asit ayrı denetlenir */
-    const bicim = ['retinol', 'folik'].filter((k) => H[k] && H[k].ul && A.top[k].n && A.top[k].t > H[k].ul).map((k) => {
-      const o = A.O.find((x) => x.k === k);
-      return '<div class="note bad" data-ul="' + k + '">' + esc(o.ad) + ' ' + yaz(A.top[k].t) + ' ' + esc(o.birim) + ': UL (' + yaz(H[k].ul) + ' ' + esc(o.birim) +
-        ') aşıldı. Bu UL yalnız ' + (k === 'retinol' ? 'hazır A vitamini (retinol)' : 'sentetik folik asit') + ' içindir.</div>';
-    }).join('');
+    const bicim = bicimUl(A, H).map((b) => '<div class="note bad" data-ul="' + b.k + '">' + esc(bicimYazi(b)) + '</div>').join('');
     const enerjiNot = A.O.some((o) => H[o.k] && H[o.k].enerjiye)
       ? 'Tiamin ve niasin hedefi enerjiye bağlıdır (TÜBER mg/1000 kkal): ' + fmt(enerji, 0) + ' kcal üzerinden. ' : '';
     return '<div class="card"><h2 style="margin-top:0">Vitamin ve mineraller</h2>' + bicim +
-      '<div class="scrollx"><table class="t" id="anMikro"><thead><tr><th>Öge</th><th class="n">Menü</th><th class="n">% · hedef</th></tr></thead><tbody>' +
+      '<div class="scrollx"><table class="t" id="anMikro"><thead><tr><th>Öge</th><th class="n">' + (A.G > 1 ? 'Ort.' : 'Menü') + '</th><th class="n">% · hedef</th></tr></thead><tbody>' +
       sat.join('') + '</tbody></table></div>' +
       '<p class="muted tiny" style="margin-bottom:0">' + enerjiNot + 'Hedef TÜBER 2022 Ek 1.5.1 / 1.5.2 (PRI ya da AI), UL Ek 1.5.4 / 1.5.5. ' +
       '“≥” bazı besinlerde o ögenin ölçülmediğini, toplamın en az bu kadar olduğunu söyler. %' + fmt(DUSUK * 100, 0) +
@@ -331,6 +380,7 @@
       '</tbody></table></div></details>';
   }
 
+  const ortNot = (A) => (A.G > 1 ? ' Günlük ortalama (' + A.G + ' gün).' : '');
   function ogunKart(A) {
     const e = A.top.kcal.t;
     return '<details class="acc"><summary>Öğünlere göre</summary><div class="body"><div class="scrollx"><table class="t" id="anOgun"><thead><tr>' +
@@ -338,19 +388,43 @@
       A.ogun.map((o) => '<tr><td>' + esc(o.og) + '</td><td class="n">' + fmt(o.x.kcal, 0) + '</td><td class="n">' +
         (e > 0 ? '%' + fmt(o.x.kcal / e * 100, 0) : '—') + '</td><td class="n">' + fmt(o.x.prot, 1) + '</td><td class="n">' +
         fmt(o.x.kh, 1) + '</td><td class="n">' + fmt(o.x.yag, 1) + '</td></tr>').join('') +
-      '</tbody></table></div><p class="muted tiny" style="margin-bottom:0">Makrolar gram.</p></div></details>';
+      '</tbody></table></div><p class="muted tiny" style="margin-bottom:0">Makrolar gram.' + ortNot(A) + '</p></div></details>';
+  }
+  function grupKart(A) {
+    const e = A.top.kcal.t;
+    return '<details class="acc"><summary>Besin gruplarına göre</summary><div class="body"><div class="scrollx"><table class="t" id="anGrup"><thead><tr>' +
+      '<th>Grup</th><th class="n">kcal</th><th class="n">%</th><th class="n">P (g)</th></tr></thead><tbody>' +
+      A.grup.map((g) => '<tr><td>' + esc(g.ad) + (g.kaynak ? '<span class="tiny muted" style="display:block">' + esc(g.kaynak) + ' · ' + g.n + ' besin</span>' : '') +
+        '</td><td class="n">' + fmt(g.kcal, 0) + '</td><td class="n">' + (e > 0 ? '%' + fmt(g.kcal / e * 100, 0) : '—') + '</td><td class="n">' +
+        fmt(g.prot, 1) + '</td></tr>').join('') +
+      '</tbody></table></div><p class="muted tiny" style="margin-bottom:0">Her kaynağın kendi grubu: BLS ana grupları, uygulama listesinin ' +
+      'kategorileri. TürKomp dosyasında grup bilgisi yok.' + ortNot(A) + '</p></div></details>';
   }
 
   /* Bir ögeye hangi besin ne kadar katkı veriyor (BeBiS "sıralama grafiği") */
   let katkiOge = 'kcal';
+  /* Toplu analizde aynı besin birkaç güne dağılır: tek satırda, günlük
+     ortalama gramıyla ve kaç günde yendiğiyle gösterilir. */
+  function birlestir(l, G) {
+    const idx = {}, out = [];
+    l.forEach((s) => {
+      let x = idx[s.id];
+      if (!x) { x = idx[s.id] = { ad: s.ad, g: 0, gunler: {}, v: {} }; out.push(x); }
+      x.g += s.g / G; x.gunler[s.gun] = true;
+      Object.keys(s.v).forEach((a) => { x.v[a] = (x.v[a] || 0) + s.v[a]; });
+    });
+    return out;
+  }
   function katkiHtml(A) {
     const o = A.O.find((x) => x.k === katkiOge) || A.O[0], t = A.top[o.k].t;
-    const l = A.satirlar.filter((s) => typeof s.v[o.k] === 'number' && s.v[o.k] > 0).sort((a, b) => b.v[o.k] - a.v[o.k]);
+    const kaynak = A.G > 1 ? birlestir(A.satirlar, A.G) : A.satirlar;
+    const l = kaynak.filter((s) => typeof s.v[o.k] === 'number' && s.v[o.k] > 0).sort((a, b) => b.v[o.k] - a.v[o.k]);
     if (!l.length) return '<p class="muted small" id="anKatkiBos">Menüde bu öge için veri olan besin yok.</p>';
     return '<div class="list" id="anKatkiListe">' + l.map((s) => {
       const p = t > 0 ? s.v[o.k] / t : 0;
+      const alt = A.G > 1 ? 'ort. ' + fmt(s.g, 0) + ' g/gün · ' + Object.keys(s.gunler).length + '/' + A.G + ' gün' : esc(s.og) + ' · ' + fmt(s.g, 0) + ' g';
       return '<div class="li" style="display:block"><div class="row between"><span class="small">' + esc(s.ad) + ' <span class="muted tiny">' +
-        esc(s.og) + ' · ' + fmt(s.g, 0) + ' g</span></span><span class="small"><b>' + yaz(s.v[o.k]) + '</b> ' + esc(o.birim) +
+        alt + '</span></span><span class="small"><b>' + yaz(s.v[o.k]) + '</b> ' + esc(o.birim) +
         ' · %' + fmt(p * 100, 0) + '</span></div><div class="bar ince"><i style="width:' + Math.min(100, p * 100) + '%"></i></div></div>';
     }).join('') + '</div>';
   }
@@ -403,14 +477,39 @@
       }).join('') : '<p class="muted">Bu öge için veri bankasında sıralanabilir besin yok.</p>');
   };
   /* Ekrandaki menü görünümde saklanır; adresten okumak "#analiz/x" ile
-     "#/analiz/x" yazımlarında farklı sonuç veriyordu. */
+     "#/analiz/x" yazımlarında farklı sonuç veriyordu. Son ziyaretlerden
+     açılan adreste virgül %2C olarak gelir; karşılaştırma çözülmüş adresle. */
   let aktifMenu = null;
-  const buradaMi = (id) => location.hash.replace(/^#\/?/, '') === 'analiz/' + id;
+  const adres = () => { try { return decodeURIComponent(location.hash.replace(/^#\/?/, '')); } catch (e) { return ''; } };
+  const buradaMi = (on) => adres() === on;
+  /* "a,b,c" → menüler: sıra korunur, yinelenen ve bulunamayan atılır */
+  function menuleriBul(p) {
+    const S = DA.state(), gor = {}, L = [];
+    String(p || '').split(',').forEach((id) => {
+      if (!id || gor[id]) return;
+      gor[id] = true;
+      const m = (S.menus || []).find((x) => x.id === id);
+      if (m) L.push(m);
+    });
+    return L;
+  }
+  /* Kıyas kişisi: danışana bağlı ilk menüden, yoksa ilk menünün kuralıyla
+     (profil, seçim). Menüler farklı danışanlara bağlıysa ekran uyarır. */
+  function kisiToplu(L) {
+    const S = DA.state(), bagli = L.find((m) => m.c && (S.clients || []).some((c) => c.id === m.c));
+    return kisi(bagli || L[0]);
+  }
+  const danisanlar = (L) => L.map((m) => m.c).filter((c, i, a) => c && a.indexOf(c) === i);
+  /* Enerji hedefi (tiamin, niasin): hedefi olan ilk menü, yoksa genel hedef, yoksa alım */
+  function enerjiHedefi(L, A) {
+    const tm = L.find((m) => m.target && m.target.kcal > 0), tg = (tm && tm.target) || DA.state().targets || {};
+    return tg.kcal > 0 ? tg.kcal : A.top.kcal.t;
+  }
   DA.live.analizKatki = (el) => {
     katkiOge = el.value;
-    const m = DA.state().menus.find((x) => x.id === aktifMenu);
+    const L = menuleriBul(aktifMenu);
     const d = DA.$('#anKatki');
-    if (m && d) d.innerHTML = katkiHtml(hesapla(m));
+    if (L.length && d) d.innerHTML = katkiHtml(hesapla(L));
   };
   DA.forms.analizKisi = (f) => {
     const d = DA.formData(f), yas = DA.num(d.yas);
@@ -426,51 +525,158 @@
       '<button class="btn block">Karşılaştır</button></form></div>';
   }
 
-  DA.views.analiz = (parts) => {
-    const id = parts[0], m = DA.state().menus.find((x) => x.id === id);
-    if (!m) return { title: 'Besin analizi', back: 'menu', html: DA.emptyState('menu', { baslik: 'Menü bulunamadı', aciklama: 'Menü silinmiş olabilir.', eylem: { href: '#/menu', etiket: 'Menülere dön', ico: 'menu' } }) };
-    /* Ortak öge listesi BLS'den, referanslar TÜBER'den, uygulama besinlerinin
-       mikro paneli TÜBER porsiyon tablosundan gelir; menüdeki TürKomp besini
-       için cihazdaki kayıt okunur. */
-    const gerek = ['bls', 'blsSozluk', 'tuber', 'porsiyonBesin'];
-    const vb = DA.vb.gerekenler([m]);
-    if (!DA.hazir(gerek) || vb.length) {
-      return { title: 'Besin analizi', tab: 'besin', back: 'menu/' + id, noRecent: true,
-        html: DA.iskelet('belge', 'Analiz hazırlanıyor'),
-        mount() {
-          DA.need(gerek).then(() => DA.vb.yukle(vb)).then(() => { DA.foodsInvalidate(); if (buradaMi(id)) DA.render(true); })
-            .catch(() => DA.toast('Analiz verisi yüklenemedi'));
-        } };
-    }
-    aktifMenu = id;
-    const A = hesapla(m);
-    const bas = '<p class="muted small" style="margin-top:0">' + esc(m.title) + ' · ' + esc(DA.fdate(m.date)) + (m.tur === 'geri' ? ' · 24 saatlik geriçağırma' : '') + '</p>';
-    if (!A.N) {
-      return { title: 'Besin analizi', tab: 'besin', back: 'menu/' + id, html: bas + DA.emptyState('menu', {
-        baslik: 'Menüde besin yok', aciklama: 'Analiz için menüye besin ekle. BLS ve TürKomp besinleri vitamin ve mineralleriyle gelir.',
-        eylem: { href: '#/menu/' + id, etiket: 'Menüye dön', ico: 'menu' } }) };
-    }
-    const ki = kisi(m);
+  /* Ortak öge listesi BLS'den, referanslar TÜBER'den, uygulama besinlerinin
+     mikro paneli TÜBER porsiyon tablosundan gelir; menüdeki TürKomp besini
+     için cihazdaki kayıt okunur. Ekran da çıktı da aynı hazırlığı ister. */
+  const GEREK = ['bls', 'blsSozluk', 'tuber', 'porsiyonBesin'];
+  function hazirla(L, on, baslik, geri) {
+    const vb = DA.vb.gerekenler(L);
+    if (DA.hazir(GEREK) && !vb.length) return null;
+    return { title: baslik, tab: 'besin', back: geri, noRecent: true,
+      html: DA.iskelet('belge', 'Analiz hazırlanıyor'),
+      mount() {
+        DA.need(GEREK).then(() => DA.vb.yukle(vb)).then(() => { DA.foodsInvalidate(); if (buradaMi(on)) DA.render(true); })
+          .catch(() => DA.toast('Analiz verisi yüklenemedi'));
+      } };
+  }
+  /* Çoklu analizde tarih aralığı: menüler tarih sırasıyla gelmeyebilir */
+  function tarihAraligi(L) {
+    const t = L.map((m) => m.date).filter(Boolean).sort();
+    if (!t.length) return '';
+    return t[0] === t[t.length - 1] ? DA.fdate(t[0]) : DA.fdate(t[0]) + ' – ' + DA.fdate(t[t.length - 1]);
+  }
+  const danisanAdi = (m) => { const c = m.c && (DA.state().clients || []).find((x) => x.id === m.c); return c ? c.name : (m.client || ''); };
+  /* Kapsam uyarıları: ekranda not, çıktıda düz cümle */
+  function kapsamMetni(A) {
     const yok = A.satirlar.filter((s) => s.kaynak === 'yok').length, uyg = A.satirlar.filter((s) => s.kaynak === 'uygulama').length;
-    const kapsam = (yok ? '<div class="note warn" id="anYok">' + yok + ' besinin veri bankası bu cihazda yok (TürKomp yüklenmemiş olabilir); ' +
-        'yalnız makroları sayıldı.</div>' : '') +
-      (uyg ? '<div class="note" id="anUyg">' + uyg + ' besin uygulamanın kendi listesinden: vitamin ve minerallerin çoğu bu besinlerde yok. ' +
-        'Tam analiz için BLS ya da TürKomp besini seç.</div>' : '');
-    const tg = m.target || DA.state().targets || {}, enerji = tg.kcal > 0 ? tg.kcal : A.top.kcal.t;
+    return {
+      yok: yok ? yok + ' besinin veri bankası bu cihazda yok (TürKomp yüklenmemiş olabilir); yalnız makroları sayıldı.' : '',
+      uyg: uyg ? uyg + ' besin uygulamanın kendi listesinden: vitamin ve minerallerin çoğu bu besinlerde yok. Tam analiz için BLS ya da TürKomp besini seç.' : ''
+    };
+  }
+  const kisiYazi = (ki) => (ki.cins === 'K' ? 'Kadın' : 'Erkek') + ', ' + ki.yas + ' yaş — ' + ki.kaynak;
+
+  DA.views.analiz = (parts) => {
+    /* istenen: yinelenen kimlik bir kez sayılır, yoksa "bulunamadı" sayısı şişer */
+    const on = parts[0] || '', istenen = new Set(on.split(',').filter(Boolean)).size, L = menuleriBul(on), m = L[0];
+    if (!m) return { title: 'Besin analizi', back: 'menu', html: DA.emptyState('menu', { baslik: 'Menü bulunamadı', aciklama: 'Menü silinmiş olabilir.', eylem: { href: '#/menu', etiket: 'Menülere dön', ico: 'menu' } }) };
+    const toplu = L.length > 1, geri = toplu ? 'menu' : 'menu/' + m.id;
+    const bekle = hazirla(L, 'analiz/' + on, 'Besin analizi', geri);
+    if (bekle) return bekle;
+    aktifMenu = on;
+    const A = hesapla(L);
+    const bas = toplu
+      ? '<p class="muted small" style="margin-top:0" id="anToplu">' + L.length + ' menünün günlük ortalaması · ' + esc(tarihAraligi(L)) +
+        (L.every((x) => x.tur === 'geri') ? ' · geriçağırma' : '') + '</p>' +
+        '<details class="acc"><summary>Analize giren menüler</summary><div class="body"><div class="list">' + L.map((x) =>
+          '<a class="li chev" href="#/menu/' + esc(x.id) + '"><span class="grow"><div class="t">' + esc(x.title) + '</div><div class="s">' +
+          esc(DA.fdate(x.date)) + ' · ' + fmt(DA.foods.toplam(x).kcal, 0) + ' kcal</div></span></a>').join('') + '</div></div></details>'
+      : '<p class="muted small" style="margin-top:0">' + esc(m.title) + ' · ' + esc(DA.fdate(m.date)) + (m.tur === 'geri' ? ' · 24 saatlik geriçağırma' : '') + '</p>';
+    const kayip = istenen > L.length ? '<div class="note warn" id="anKayip">' + (istenen - L.length) + ' menü bulunamadı (silinmiş olabilir); ortalama ' +
+      L.length + ' menüyle hesaplandı.</div>' : '';
+    const farkli = danisanlar(L).length > 1 ? '<div class="note warn" id="anFarkli">Menüler farklı danışanlara bağlı. Kıyas ilk bağlı danışana göre.</div>' : '';
+    if (!A.N) {
+      return { title: 'Besin analizi', tab: 'besin', back: geri, html: bas + DA.emptyState('menu', {
+        baslik: 'Menüde besin yok', aciklama: 'Analiz için menüye besin ekle. BLS ve TürKomp besinleri vitamin ve mineralleriyle gelir.',
+        eylem: { href: '#/menu/' + m.id, etiket: 'Menüye dön', ico: 'menu' } }) };
+    }
+    const ki = kisiToplu(L), K = kapsamMetni(A);
+    const kapsam = (K.yok ? '<div class="note warn" id="anYok">' + esc(K.yok) + '</div>' : '') +
+      (K.uyg ? '<div class="note" id="anUyg">' + esc(K.uyg) + '</div>' : '');
+    const enerji = enerjiHedefi(L, A);
     const H = ki ? hedefler(ki, enerji) : {};
-    const kiYazi = ki ? '<p class="muted small" id="anKisi">Kıyas: ' + (ki.cins === 'K' ? 'Kadın' : 'Erkek') + ', ' + ki.yas + ' yaş — ' +
-      esc(ki.kaynak) + ' · TÜBER 2022</p>' : '';
+    const kiHtml = ki ? '<p class="muted small" id="anKisi">Kıyas: ' + esc(kisiYazi(ki)) + ' · TÜBER 2022</p>' : '';
     const yetersizYas = ki && ki.yas < 2 ? '<div class="note warn">TÜBER Ek 1.5 2 yaştan başlar; 2 yaş altı için bebek tablolarına bak.</div>' : '';
     return {
-      title: 'Besin analizi', tab: 'besin', back: 'menu/' + id, ico: 'bars',
-      html: bas + kiYazi + kapsam + yetersizYas +
+      title: toplu ? 'Toplu besin analizi' : 'Besin analizi', tab: 'besin', back: geri, ico: 'bars',
+      html: bas + kayip + farkli + kiHtml + kapsam + yetersizYas +
         (ki && ki.yas >= 2 ? ozetKart(A, ki) + mikroKart(A, ki, H, enerji) + oneriKart(A, H) : kisiFormu()) +
-        katkiKart(A) + ogunKart(A) + digerKart(A, H) +
+        katkiKart(A) + ogunKart(A) + grupKart(A) + digerKart(A, H) +
+        '<a class="btn block mt" href="#/yazdir/analiz/' + esc(on) + '">' + DA.icon('share') + ' Analiz raporu (PDF / Paylaş)</a>' +
         '<p class="muted tiny center">Besin değerleri: BLS 4.0 (Max Rubner-Institut 2025), TürKomp (cihaza yüklenen dosya), ' +
         'uygulama listesi (TÜBER 2022 Ek 2.3.1 ve yaklaşık ortalamalar). Referans: TÜBER 2022.</p>'
     };
   };
 
+  /* ---- yazdırma (#/yazdir/analiz/<menü>[,<menü>…]) ----
+     Kâğıt çoğu zaman gri tonlu basılır: durum renkle değil sözle yazılır.
+     Puntolar pt (.printdoc kuralı). */
+  const DURUM_SOZ = { ok: 'yeterli', warn: 'hedefin altında', bad: 'düşük', info: 'AI altında' };
+  const UST_SOZ = { ok: 'üst sınırın altında', warn: 'üst sınırı aşıyor' };
+  const MAKRO_SOZ = { alt: 'altında', ust: 'üstünde', uygun: 'uygun' };
+  const ac = (k) => DA.cikti.acik('analiz', k);
+  DA.views._printAnaliz = (parts) => {
+    const on = parts[0] || '', L = menuleriBul(on), m = L[0];
+    if (!m) return { title: 'Yazdır', back: 'menu', html: '<div class="card">Menü bulunamadı.</div>' };
+    const bekle = hazirla(L, 'yazdir/analiz/' + on, 'Yazdır', 'analiz/' + on);
+    if (bekle) return bekle;
+    const A = hesapla(L), toplu = L.length > 1, ki = kisiToplu(L), K = kapsamMetni(A), enerji = enerjiHedefi(L, A);
+    const H = ki ? hedefler(ki, enerji) : {}, kiyas = ki && ki.yas >= 2;
+    const ad = danisanAdi(L.find((x) => x.c) || m);
+    const alt = (toplu ? L.length + ' günün ortalaması · ' + tarihAraligi(L) : m.title + ' · ' + DA.fdate(m.date) + (m.tur === 'geri' ? ' · 24 saatlik geriçağırma' : '')) +
+      (ad ? ' · ' + ad : '');
+    const tablo = (bas, govde, sinif) => '<table' + (sinif ? ' class="' + sinif + '"' : '') + '><thead><tr>' + bas.map((x, i) => '<th' + (i ? ' class="n"' : '') + '>' + x + '</th>').join('') +
+      '</tr></thead><tbody>' + govde + '</tbody></table>';
+    const sat = (h) => '<tr>' + h.map((x, i) => '<td' + (i ? ' class="n"' : '') + '>' + x + '</td>').join('') + '</tr>';
+    const e = A.top.kcal.t, t = A.top;
+    let govde = '';
+    if (!kiyas) govde += '<div class="sat" id="anYzKisiYok">Kıyas için yaş ve cinsiyet yok: TÜBER karşılaştırması yapılmadı.</div>';
+    govde += '<div class="sat">Enerji <b>' + fmt(e, 0) + ' kcal</b> · protein ' + yaz(t.prot.t) + ' g · yağ ' + yaz(t.yag.t) + ' g · karbonhidrat ' + yaz(t.kh.t) + ' g</div>';
+    if (kiyas && ac('makro')) {
+      govde += '<div class="blok"><h3>Enerji ve makro dağılımı</h3>' + tablo(['Öge', toplu ? 'Ortalama' : 'Menü', 'TÜBER', 'Durum'],
+        makroSatirlar(A, ki).map((r) => sat([r.ad, r.deger, r.hedef, MAKRO_SOZ[r.durum] || '—'])).join('')) + '</div>';
+    }
+    if (kiyas && ac('mikro')) {
+      const rs = mikroSatirlar(A, H);
+      /* Dört sütun, ikinci satırlar <br> ile: beş sütunlu tablo telefondaki
+         önizlemede sağdan taşıyordu (sayı hücreleri satır kırmaz). */
+      govde += '<div class="blok" id="anYzMikro"><h3>Vitamin ve mineraller</h3>' + tablo(['Öge', 'Miktar', 'Hedef', 'Durum'],
+        rs.map((r) => {
+          const soz = !r.veri ? 'veri yok' : (UST_HEDEF[r.o.k] ? UST_SOZ : DURUM_SOZ)[r.durum];
+          return '<tr data-k="' + r.o.k + '">' + [esc(r.o.ad), r.veri ? (r.x.n < r.x.N ? '≥ ' : '') + yaz(r.x.t) + ' ' + esc(r.o.birim) : '—',
+            hedefYazi(r.h) + ' ' + esc(r.o.birim) + '<br><span class="ince">' + esc(r.h.tur) + '</span>',
+            (r.oran == null ? '' : '%' + fmt(r.oran * 100, 0) + '<br>') + soz + (r.ul ? '<br><b>UL aşıldı</b>' : '')]
+            .map((x, i) => '<td' + (i === 3 ? ' class="n sarar"' : i ? ' class="n"' : '') + '>' + x + '</td>').join('') + '</tr>';
+        }).join('')) +
+        bicimUl(A, H).map((b) => '<div class="sat" data-ul="' + b.k + '"><b>Uyarı:</b> ' + esc(bicimYazi(b)) + '</div>').join('') + '</div>';
+    }
+    if (ac('ogun') && A.ogun.length) {
+      /* Başlıklar kısa: altı sütun telefondaki önizlemeye ancak sığıyor */
+      govde += '<div class="blok"><h3>Öğünlere göre <span class="ince">makrolar gram' + (toplu ? ', günlük ortalama' : '') + '</span></h3>' +
+        tablo(['Öğün', 'kcal', '%', 'P', 'KH', 'Y'], A.ogun.map((o) => sat([esc(o.og), fmt(o.x.kcal, 0),
+          e > 0 ? '%' + fmt(o.x.kcal / e * 100, 0) : '—', fmt(o.x.prot, 1), fmt(o.x.kh, 1), fmt(o.x.yag, 1)])).join('')) + '</div>';
+    }
+    if (ac('grup') && A.grup.length) {
+      govde += '<div class="blok" id="anYzGrup"><h3>Besin gruplarına göre <span class="ince">protein gram</span></h3>' + tablo(['Grup', 'kcal', '%', 'P'],
+        A.grup.map((g) => sat([esc(g.ad) + (g.kaynak ? ' (' + esc(g.kaynak) + ')' : ''), fmt(g.kcal, 0), e > 0 ? '%' + fmt(g.kcal / e * 100, 0) : '—',
+          fmt(g.prot, 1)])).join('')) + '</div>';
+    }
+    if (ac('besin')) {
+      govde += toplu
+        ? '<div class="blok" id="anYzBesin"><h3>Analize giren günler</h3>' + tablo(['Menü', 'Tarih', 'kcal'], L.map((x) =>
+          sat([esc(x.title), esc(DA.fdate(x.date)), fmt(DA.foods.toplam(x).kcal, 0)])).join('')) + '</div>'
+        : '<div class="blok" id="anYzBesin"><h3>Besinler</h3>' + tablo(['Besin', 'Miktar', 'kcal'], A.ogun.map((o) =>
+          '<tr class="mh"><td colspan="3">' + esc(o.og) + '</td></tr>' + A.satirlar.filter((s) => s.og === o.og).map((s2) =>
+            sat([esc(s2.ad) + (s2.kaynak === 'bls' ? ' (BLS)' : s2.kaynak === 'turkomp' ? ' (TürKomp)' : ''), fmt(s2.g, 0) + ' g', fmt(s2.v.kcal || 0, 0)])).join('')).join('')) + '</div>';
+    }
+    const notlar = [K.yok, K.uyg].filter(Boolean).concat(kiyas ? ['“≥”: bazı besinlerde ölçülmemiş öge; toplam en az bu kadardır. ' +
+      'AI altındaki alım yetersizlik anlamına gelmez. “Düşük”: PRI’nin %' + fmt(DUSUK * 100, 0) + '’inden az (görüntü eşiği). ' +
+      'Magnezyum ve niasin UL’si yalnız takviye biçimleri için olduğundan besinle karşılaştırılmadı.'] : []);
+    return {
+      title: 'PDF / Paylaş', tab: 'besin', back: 'analiz/' + on,
+      html: '<div class="noprint grid2 mb"><button class="btn block" data-act="doPrint">PDF olarak kaydet / yazdır</button>' +
+        '<a class="btn ghost block" href="#/analiz/' + esc(on) + '">Analize dön</a></div>' +
+        DA.cikti.panel('analiz', [['makro', 'Enerji ve makro'], ['mikro', 'Vitamin ve mineral'], ['ogun', 'Öğünler'], ['grup', 'Besin grupları'],
+          ['besin', toplu ? 'Günler' : 'Besin listesi']].filter((b) => kiyas || (b[0] !== 'makro' && b[0] !== 'mikro'))) +
+        '<div class="printdoc" id="anYazdir">' + DA.antet() + '<h2>' + (toplu ? 'Toplu besin analizi' : 'Besin analizi') + '</h2>' +
+        '<div class="alt">' + esc(alt) + '</div>' +
+        (kiyas ? '<div class="alt">Kıyas: ' + esc(kisiYazi(ki)) + ' · TÜBER 2022 (Ek 1.2/1.3, 1.5.1/1.5.2; UL Ek 1.5.4/1.5.5)</div>' : '') +
+        govde + (notlar.length ? '<div class="blok"><h3>Notlar</h3>' + notlar.map((x) => '<div class="sat">' + esc(x) + '</div>').join('') + '</div>' : '') +
+        DA.dipnot('besin değerleri veri bankası ortalamalarıdır; analiz bireysel tıbbi değerlendirmenin yerine geçmez.',
+          'BLS 4.0 (Max Rubner-Institut 2025)' + (A.satirlar.some((x) => x.kaynak === 'turkomp') ? ', TürKomp' : '') + '; TÜBER 2022') + '</div>'
+    };
+  };
+
   /* Testler için */
-  DA.analiz = { hesapla, hedefler, makroHedef, kisi, satirBul, vektor, kaynakBesinler, dusukler, rozet, TK };
+  DA.analiz = { hesapla, hedefler, makroHedef, kisi, kisiToplu, satirBul, vektor, kaynakBesinler, dusukler, rozet, durum, menuleriBul, TK };
 })();

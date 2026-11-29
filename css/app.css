@@ -642,6 +642,7 @@ table.t tr.on>td{background:var(--pri-soft);color:var(--ink);font-weight:650}
 .printdoc h3{font-size:11pt;line-height:1.25;margin:0 0 4px;padding-bottom:2px;
   border-bottom:1px solid #bbb;font-weight:700}
 .printdoc h3 .ince{font-weight:400;font-size:9pt;color:#555}
+.printdoc td .ince{font-size:8.5pt;color:#555}                 /* hücrede ikinci satır: PRI/AI */
 .printdoc .alt{font-size:9.5pt;color:#555;margin-bottom:2px}   /* belge alt başlığı */
 .printdoc .sat{font-size:9.5pt}                                /* tek satırlık bilgi */
 .printdoc .blok{margin-top:12px}                               /* sayfa sonu bölünmeyecek bölüm */
@@ -674,6 +675,7 @@ table.t tr.on>td{background:var(--pri-soft);color:var(--ink);font-weight:650}
    bölünüyordu. break-word en küçük genişliği en uzun kelimeye bırakır. */
 .printdoc th,.printdoc td{overflow-wrap:break-word}
 .printdoc th.n,.printdoc td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.printdoc td.n.sarar{white-space:normal}   /* sözlü durum ("üst sınırın altında") satır kırabilir; yoksa telefonda tablo taşıyordu */
 /* Öğün ayırıcı satır: eskiden yalnız açık yeşil zemindi, gri tonlu yazıcıda
    kaybolurdu. Artık koyu zemin çizgisi ve üst kenarla ayrılıyor. */
 .printdoc .mh td{background:#e6e6e6;font-weight:700;border-top:1px solid #999;border-bottom:1px solid #999}
