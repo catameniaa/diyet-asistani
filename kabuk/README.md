@@ -1,0 +1,85 @@
+# iOS kabuğu (Capacitor)
+
+Web uygulaması derlemesiz kalır. Bu klasörde yalnızca App Store paketi için
+Capacitor projesi var. Uygulamanın kendisi `../js`, `../css` ve
+`../index.html`.
+
+## Neden
+
+- App Store, bir web sitesini paketlemekten öteye geçmeyen uygulamayı
+  reddediyor (Guideline 4.2). Kabukta şunlar çalışır:
+  - titreşim (Haptics)
+  - takip günü bildirimi (Local Notifications)
+  - sistem paylaşım sayfası (Share)
+- WKWebView'de iki web yöntemi çalışmıyor:
+  - `window.print()` hiçbir şey yapmıyor.
+  - `<a download>` dosya indirmiyor.
+- PDF ve yedek bu yüzden eklentiyle yapılıyor:
+  - PDF için Printer eklentisi kullanılır.
+  - Yedek için Filesystem ve Share birlikte kullanılır.
+- Köprü kodu `../js/yerel.js`. Tarayıcıda (PWA) hiçbir şeyi değiştirmez.
+
+## Kurulum (Mac, güncel Xcode)
+
+Bu adımlar sırayla uygulanır:
+
+```sh
+cd kabuk
+npm install
+npm run hazirla              # web dosyalarını www/ klasörüne kopyalar
+npx cap add ios              # ios/ Xcode projesini oluşturur (yalnız ilk kez)
+npx cap sync ios
+npx cap open ios
+```
+
+Web dosyalarında her değişiklikten sonra `npm run ios` yeterli. Bu komut
+kopyalar, eşitler ve Xcode'u açar.
+
+## Xcode'da
+
+1. **Bundle Identifier:** `capacitor.config.json` içindeki
+   `com.ornek.diyetasistani` yer tutucudur. Apple Developer hesabındaki
+   kimlikle değiştir. Sonra `npx cap sync ios` çalıştır.
+2. **Signing & Capabilities:** takımını seç.
+   - Push Notifications yetkisi GEREKMEZ, çünkü bildirimler yereldir.
+3. **Uygulama simgesi:** App Store için 1024×1024 px simge ister.
+   `../icons` en çok 512 px. 1024 px'lik bir sürüm üretip
+   `ios/App/App/Assets.xcassets/AppIcon` içine koy.
+4. **Info.plist:** ek izin anahtarı gerekmiyor.
+   - Bildirim izni ilk kullanımda sistem tarafından sorulur. Uygulama bunu
+     Ayarlar'da "Takip hatırlatması" açılınca ister.
+   - `NSUserTrackingUsageDescription` EKLEME (aşağıya bak).
+
+## App Store Connect
+
+- **App Privacy:** "Data Not Collected".
+  - Veri cihazdan çıkmıyor.
+  - Sunucu, hesap, analitik ve reklam yok.
+- **App Tracking Transparency yok, bilerek:**
+  - Uygulama izleme yapmıyor.
+  - Apple, izleme yapmayan uygulamanın gizlilik bilgisinde izleme beyan
+    etmemesini söylüyor.
+  - ATT izni istemek "izleme yapıyoruz" beyanıyla birlikte gelir. Gizlilik
+    etiketinde izleme işaretli kalırsa inceleme ATT istemi bekler.
+- **Review Notes (öneri):**
+  - Uygulama çevrimdışı çalışır.
+  - Bütün veriler cihazdadır.
+  - Takip hatırlatması Ayarlar → Uygulama bölümünden açılır.
+  - PDF, menü ya da analiz ekranındaki "PDF / Paylaş" düğmesiyle alınır.
+  - Yedek, Ayarlar → Yedek bölümünden alınır.
+
+## Cihazda doğrulanacaklar
+
+Bu ortamda npm ve Xcode yok, bu yüzden kabuk derlenmedi. Köprü sahte eklentilerle test edildi (`node tools/test/run.js`, "Yerel:" satırları). Gerçek iPhone'da şunlara bak:
+
+- [ ] "PDF olarak kaydet / yazdır": iOS yazdırma sayfası açılıyor mu? Yalnız
+      çıktı belgesi mi basılıyor (print CSS uygulanıyor mu)?
+      `@capgo/capacitor-printer` `printWebView` kullanılıyor.
+- [ ] Yedek al ve Numbers şablonu paylaşım sayfasını açıyor mu? "Dosyalara
+      Kaydet" çalışıyor mu?
+- [ ] Takip hatırlatması açılınca izin soruluyor mu? Bildirim ertesi
+      takip gününde geliyor mu? Bildirimde ad yok, yalnız sayı var mı?
+- [ ] Durum çubuğu yazısı koyu temada açık, açık temada koyu mu?
+- [ ] Çentik ve ana ekran çubuğu çevresinde içerik kesilmiyor mu? Yan
+      çevirince de kesilmemeli.
+- [ ] Sayfa kenarda esnemiyor mu? Uzun basınca metin seçimi çıkmıyor mu?

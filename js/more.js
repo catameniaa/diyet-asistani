@@ -223,6 +223,7 @@
       title: 'Ayarlar', tab: 'ana', back: 'ana',
       html: '<div class="sect">Görünüm</div><div class="card"><label class="fld"><span>Tema</span>' + themeSeg + '</label>' +
         '<p class="muted tiny" style="margin:0">Otomatik seçilirse telefonunun görünüm ayarını izler.</p></div>' +
+        (DA.yerel ? DA.yerel.ayarKarti() : '') +
 
         '<div class="sect">Diyetisyen</div><div class="card">' +
         '<form data-form="dyt"><label class="fld"><span>Ad ve unvan</span><input type="text" name="dyt" value="' + esc(DA.dyt()) + '" placeholder="Dyt. Ad Soyad" autocomplete="name"></label>' +

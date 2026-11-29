@@ -836,6 +836,204 @@ function ornekDurum(tema) {
     otomatikKoyu.filter((x, i) => x !== elleKoyu[i]).join(' | '));
   uiEkle('Sistem koyu teması gerçekten koyu', 'color-scheme=dark', otomatikKoyu[otomatikKoyu.length - 1]);
 
+  /* ---- Yerel (Capacitor) köprüsü: js/yerel.js ----
+     Gerçek kabuk bu ortamda kurulamıyor (npm ve Xcode yok). Capacitor'ün
+     yerel tarafının sayfaya koyduğu window.Capacitor, sayfa betiklerinden
+     ÖNCE sahte eklentilerle konur; her çağrı günlüğe yazılır.
+     Takip bildirimi elle: bugün T. Son ölçüm T−5 (aralık 7) → T+2;
+     T−12 (14) → T+2; T−10 (14) → T+4; T−30 (21) → T−9 geçmiş, planlanmaz;
+     aralık 0 ve ölçümsüz danışan planlanmaz. Saat 09:00 → T+2 09:00 "2
+     danışan", T+4 09:00 "1 danışan". Kimlik YYYYAAGG; başka kaynaktan
+     bekleyen 5 numaralı bildirim iptal edilmez, eski 20261201 edilir. */
+  const yerelSayfa = await tarayici.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  await yerelSayfa.addInitScript(() => {
+    const log = (window.__yerelLog = []);
+    const kopya = (o) => JSON.parse(JSON.stringify(o === undefined ? null : o));
+    const kaydet = (ad) => (o) => { log.push([ad, kopya(o)]); return Promise.resolve({}); };
+    window.__bekleyen = [5, 20261201];
+    const P = {
+      Haptics: { impact: kaydet('Haptics.impact'), notification: kaydet('Haptics.notification') },
+      Share: { share: (o) => { log.push(['Share.share', kopya(o)]); return window.__paylasIptal ? Promise.reject(new Error('Share canceled')) : Promise.resolve({}); } },
+      Filesystem: { writeFile: (o) => { log.push(['Filesystem.writeFile', { path: o.path, directory: o.directory, data: o.data }]); return Promise.resolve({ uri: 'file:///onbellek/' + o.path }); } },
+      Printer: { printWebView: kaydet('Printer.printWebView') },
+      StatusBar: { setStyle: kaydet('StatusBar.setStyle') },
+      LocalNotifications: {
+        checkPermissions: () => Promise.resolve({ display: window.__izin || 'granted' }),
+        requestPermissions: () => { log.push(['LN.requestPermissions', null]); return Promise.resolve({ display: window.__izin || 'granted' }); },
+        getPending: () => Promise.resolve({ notifications: window.__bekleyen.map((id) => ({ id })) }),
+        cancel: (o) => { log.push(['LN.cancel', kopya(o)]); window.__bekleyen = window.__bekleyen.filter((id) => !o.notifications.some((n) => n.id === id)); return Promise.resolve(); },
+        schedule: (o) => {
+          const z = (d) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-') + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+          log.push(['LN.schedule', o.notifications.map((n) => ({ id: n.id, title: n.title, body: n.body, at: z(n.schedule.at) }))]);
+          window.__bekleyen.push(...o.notifications.map((n) => n.id));
+          return Promise.resolve();
+        },
+        addListener: (ad, fn) => { window.__bildirimDinle = fn; return Promise.resolve({ remove() {} }); }
+      }
+    };
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: (n) => n in P, Plugins: P };
+  });
+  await yerelSayfa.goto(B + '#/ana', { waitUntil: 'domcontentloaded' });
+  await yerelSayfa.waitForFunction(() => window.DA && DA.state && DA.yerel);
+  await yerelSayfa.evaluate(ornekDurum, 'dark');
+  const yr = await yerelSayfa.evaluate(async () => {
+    const o = {}, L = window.__yerelLog, S = DA.state();
+    const son = (ad) => { for (let i = L.length - 1; i >= 0; i--) if (L[i][0] === ad) return L[i][1]; return undefined; };
+    const say = (ad) => L.filter((x) => x[0] === ad).length;
+    const bekle = (k) => new Promise((ok) => { const t0 = Date.now(); (function d() { if (k() || Date.now() - t0 > 4000) ok(); else setTimeout(d, 20); })(); });
+    o.kur = DA.yerel.yerelMi() + '|' + document.documentElement.classList.contains('yerel');
+    /* durum çubuğu temayla */
+    DA.setTheme('light'); const acik = (son('StatusBar.setStyle') || {}).style;
+    DA.setTheme('dark'); o.durum = acik + '|' + (son('StatusBar.setStyle') || {}).style;
+    /* titreşim: çip, kapalıyken yok, silme uyarısı, form gönderimi */
+    /* öğe bulunamazsa test çökmesin, yanlış değerle kalsın */
+    const tikla = (sec) => { const el = document.querySelector(sec); if (el) el.click(); return !!el; };
+    location.hash = 'besin'; DA.render(false);
+    const n0 = say('Haptics.impact');
+    tikla('#app .chip');
+    const cip = JSON.stringify(son('Haptics.impact')) + '|' + (say('Haptics.impact') - n0);
+    S.ui.titresim = false; tikla('#app .chip');
+    o.titresim = cip + '|' + (say('Haptics.impact') - n0);
+    S.ui.titresim = true;
+    DA.silGeriAl('Silindi', () => {});
+    o.sil = JSON.stringify(son('Haptics.notification'));
+    /* paylaşım: metin, iptal */
+    await DA.shareText('Başlık', 'Metin');
+    o.paylas = JSON.stringify(son('Share.share'));
+    window.__paylasIptal = true; DA.$('#toast').hidden = true;
+    await DA.shareText('Başlık', 'İptal');
+    o.iptal = DA.$('#toast').hidden;
+    window.__paylasIptal = false;
+    /* yedek: dosya önbelleğe yazılır, paylaşım sayfasına adresiyle */
+    delete S.ui.lastBackup;
+    await DA.actions.backup();
+    const yaz = son('Filesystem.writeFile') || {}, ad = 'diyet-asistani-yedek-' + DA.today() + '.json';
+    let danisan = 'çözülemedi'; try { danisan = JSON.parse(decodeURIComponent(escape(atob(yaz.data)))).clients.length; } catch (e) { /* yanlış değerle kalır */ }
+    o.yedek = [yaz.path === ad, yaz.directory, JSON.stringify((son('Share.share') || {}).files), danisan, S.ui.lastBackup === DA.today()].join('|');
+    o.yedekAd = ad;
+    /* <a download> bağlantısı: Numbers şablonu */
+    location.hash = 'daha/sablon'; DA.render(false);
+    const n1 = say('Filesystem.writeFile');
+    /* gerçek dokunuş olay yoluyla gelir (programla .click() değil) */
+    const sb = document.querySelector('#app a[download]');
+    /* dispatchEvent false döner = varsayılan (sayfadan çıkıp dosyaya gitme) engellendi */
+    o.engel = sb ? !sb.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })) : 'bağlantı yok';
+    await bekle(() => say('Share.share') && say('Filesystem.writeFile') > n1);
+    await bekle(() => (son('Share.share') || {}).files && /xlsx/.test(son('Share.share').files[0]));
+    o.indir = (son('Filesystem.writeFile') || {}).path + '|' + location.hash.replace(/^#\/?/, '');
+    /* programla tıklanan indirme bağlantısı (ham kayıt) */
+    const n2 = say('Filesystem.writeFile');
+    DA.actions.hamIndir();
+    await bekle(() => say('Filesystem.writeFile') > n2);
+    o.ham = (son('Filesystem.writeFile') || {}).path === 'diyet-asistani-ham-kayit-' + DA.today() + '.txt';
+    /* yazdırma */
+    DA.actions.doPrint();
+    o.yazdir = JSON.stringify(son('Printer.printWebView'));
+    const pw = window.Capacitor.Plugins.Printer.printWebView; window.Capacitor.Plugins.Printer.printWebView = undefined;
+    DA.actions.doPrint(); o.yazdir += '|' + DA.$('#toast').textContent;
+    window.Capacitor.Plugins.Printer.printWebView = pw;
+    /* ayarlar kartı */
+    location.hash = 'daha'; DA.render(false);
+    o.ayar = !!document.querySelector('#yerelAyar input[name=titresim]') + '|' + !!document.querySelector('#yerelAyar input[name=takip]') +
+      '|' + !document.querySelector('#yerelAyar select[name=saat]');
+    /* takip bildirimi */
+    const gun = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+    const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const mk = (id, ad, onceki, aralik) => ({ id, name: ad, sex: 'K', aralik, meas: onceki == null ? [] : [{ id: id + 'm', d: iso(gun(-onceki)), w: 60 }] });
+    S.clients = [mk('b1', 'Birinci Danışan', 5, 7), mk('b2', 'İkinci Danışan', 12, 14), mk('b3', 'Üçüncü Danışan', 10, 14),
+      mk('b4', 'Gecikmiş Danışan', 30, 21), mk('b5', 'Kapalı Danışan', 3, 0), mk('b6', 'Ölçümsüz Danışan', null, 21)];
+    const ok = await DA.yerel.takipAc(true);
+    const plan = son('LN.schedule') || [];
+    const z = (d, h) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].join('-') + ' ' + h;
+    o.bildirim = ok + '|' + say('LN.requestPermissions') + '|' + JSON.stringify((son('LN.cancel') || {}).notifications) + '|' +
+      plan.map((x) => x.at + '/' + x.body + '/' + x.id).join(';');
+    const kimlik = (n) => iso(gun(n)).replace(/-/g, '');
+    o.bildirimBek = [z(gun(2), '9:00') + '/Bugün 2 danışanın takip günü./' + kimlik(2), z(gun(4), '9:00') + '/Bugün 1 danışanın takip günü./' + kimlik(4)].join(';');
+    o.adYok = !/Danışan/.test(JSON.stringify(plan));
+    /* saat değişince yeniden planlanır */
+    DA.live.yerelAyar({ name: 'saat', value: '20:00' });
+    await DA.yerel.bildirimPlanla();
+    o.saat = (son('LN.schedule') || []).map((x) => x.at).join(';') + '|' + S.ui.bildirim.saat;
+    o.saatBek = z(gun(2), '20:00') + ';' + z(gun(4), '20:00') + '|20:00';
+    /* izin verilmezse kapalı kalır */
+    const nPlan = say('LN.schedule');
+    window.__izin = 'denied'; DA.$('#toast').hidden = true;
+    const red = await DA.yerel.takipAc(true);
+    o.red = red + '|' + S.ui.bildirim.takip + '|' + /izni verilmedi/.test(DA.$('#toast').textContent) + '|' + (say('LN.schedule') - nPlan);
+    window.__izin = 'granted';
+    /* kapatınca bizimkiler iptal, yenisi yok */
+    await DA.yerel.takipAc(true); const nPlan2 = say('LN.schedule');
+    await DA.yerel.takipAc(false);
+    o.kapat = (say('LN.schedule') - nPlan2) + '|' + window.__bekleyen.join(',');
+    /* bildirime dokunma: ana sayfa */
+    location.hash = 'daha'; if (window.__bildirimDinle) window.__bildirimDinle({});
+    o.dokunma = location.hash;
+    return o;
+  });
+  await yerelSayfa.close();
+  uiEkle('Yerel: kabuk algılanıyor', 'true|true', yr.kur);
+  uiEkle('Yerel: durum çubuğu temaya göre', 'LIGHT|DARK', yr.durum);
+  uiEkle('Yerel: çipte hafif titreşim, kapalıyken yok', '{"style":"LIGHT"}|1|1', yr.titresim);
+  uiEkle('Yerel: silmede uyarı titreşimi', '{"type":"WARNING"}', yr.sil);
+  uiEkle('Yerel: metin paylaşımı eklentiyle', '{"title":"Başlık","dialogTitle":"Başlık","text":"Metin"}', yr.paylas);
+  uiEkle('Yerel: paylaşım iptali hata sayılmıyor', true, yr.iptal);
+  uiEkle('Yerel: yedek dosyası önbelleğe yazılıp paylaşılıyor', 'true|CACHE|["file:///onbellek/' + yr.yedekAd + '"]|1|true', yr.yedek);
+  uiEkle('Yerel: indirme bağlantısı paylaşım sayfasına gidiyor (sayfa değişmeden)', 'Diyet-Asistani-Sablonlar.xlsx|daha/sablon', yr.indir);
+  uiEkle('Yerel: programla indirilen dosya da paylaşım sayfasına', true, yr.ham);
+  uiEkle('Yerel: indirme bağlantısı sayfadan çıkarmıyor (varsayılan engelli)', true, yr.engel);
+  uiEkle('Yerel: yazdırma eklentiyle; eklenti yoksa uyarı', '{"name":"Diyet Asistanı"}|Yazdırma bu sürümde kullanılamıyor', yr.yazdir);
+  uiEkle('Yerel: ayarlar kartı (titreşim, hatırlatma; saat yalnız açıkken)', 'true|true|true', yr.ayar);
+  uiEkle('Yerel: takip bildirimleri planlanıyor (yalnız bizimkiler iptal)', 'true|1|[{"id":20261201}]|' + yr.bildirimBek, yr.bildirim);
+  uiEkle('Yerel: bildirimde danışan adı yok', true, yr.adYok);
+  uiEkle('Yerel: saat değişince yeniden planlanıyor', yr.saatBek, yr.saat);
+  uiEkle('Yerel: izin verilmezse hatırlatma kapalı', 'false|false|true|0', yr.red);
+  uiEkle('Yerel: kapatınca bekleyenler iptal', '0|5', yr.kapat);
+  uiEkle('Yerel: bildirime dokununca ana sayfa', '#/ana', yr.dokunma);
+  /* tarayıcıda (kabuksuz) hiçbir şey değişmez */
+  uiEkle('Tarayıcıda yerel köprü pasif', 'false|false|false|' + 'true', await sayfa.evaluate(() => {
+    location.hash = 'daha'; DA.render(false);
+    return DA.yerel.yerelMi() + '|' + !!document.querySelector('#yerelAyar') + '|' + (window.print === DA.yerel.yazdir) + '|' + (DA.yerel.ayarKarti() === '');
+  }));
+  /* kabuk (kabuk/hazirla.mjs): web dosyaları www/'ye kopyalanır, araçlar girmez;
+     index.html'de olup sw.js ASSETS'te olmayan betik kopyayı durdurur (kabukta
+     eksik dosya boş ekran demek) */
+  {
+    const { execFileSync } = require('child_process'), os = require('os');
+    let kabuk;
+    try {
+      const cikti = execFileSync('node', [path.join(KOK, 'kabuk', 'hazirla.mjs')], { encoding: 'utf8' });
+      const www = path.join(KOK, 'kabuk', 'www'), var_ = (p) => fs.existsSync(path.join(www, p));
+      kabuk = [/dosya www\/ klasörüne kopyalandı/.test(cikti), var_('index.html'), var_('js/yerel.js'), var_('js/data-bls.js'),
+        var_('sablonlar/Diyet-Asistani-Sablonlar.xlsx'), var_('tools'), var_('kabuk'), var_('sw.js')].join('|');
+      fs.rmSync(www, { recursive: true, force: true });
+    } catch (e) { kabuk = 'hata: ' + String(e.stderr || e.message).trim(); }
+    uiEkle('Kabuk: web dosyaları kopyalanıyor (araçlar, testler hariç)', 'true|true|true|true|true|false|false|false', kabuk);
+    const gec = fs.mkdtempSync(path.join(os.tmpdir(), 'kabuk-'));
+    fs.mkdirSync(path.join(gec, 'kabuk'));
+    fs.copyFileSync(path.join(KOK, 'kabuk', 'hazirla.mjs'), path.join(gec, 'kabuk', 'hazirla.mjs'));
+    fs.writeFileSync(path.join(gec, 'sw.js'), "const ASSETS = [\n  './', 'index.html', 'js/a.js'\n];");
+    fs.writeFileSync(path.join(gec, 'index.html'), '<script src="js/a.js"></script><script src="js/unutulan.js"></script>');
+    let ret;
+    try { execFileSync('node', [path.join(gec, 'kabuk', 'hazirla.mjs')], { encoding: 'utf8', stdio: 'pipe' }); ret = 'durmadı'; }
+    catch (e) { ret = e.status + '|' + /js\/unutulan\.js/.test(String(e.stderr)) + '|' + fs.existsSync(path.join(gec, 'kabuk', 'www')); }
+    fs.rmSync(gec, { recursive: true, force: true });
+    uiEkle('Kabuk: ASSETS’te olmayan betik kopyayı durduruyor', '1|true|false', ret);
+  }
+
+  /* uygulama hissi: metin seçimi kapalı (girdi açık), sayfa esnemesi yok */
+  uiEkle('Metin seçimi kapalı, girdide açık; esneme yok', 'none|text|none|none', await sayfa.evaluate(() => {
+    const g = (el, k) => getComputedStyle(el)[k];
+    const i = document.createElement('input'); document.body.appendChild(i);
+    const r = [g(document.body, 'userSelect') || g(document.body, 'webkitUserSelect'), g(i, 'userSelect') || g(i, 'webkitUserSelect'),
+      g(document.documentElement, 'overscrollBehaviorY'), g(document.body, 'overscrollBehaviorY')].join('|');
+    i.remove(); return r;
+  }));
+  uiEkle('Kayıt denetimi: yerel ayarlar', '{"bildirim":{"saat":"07:00"}}|{"bildirim":{}}', await sayfa.evaluate(() => {
+    const a = DA.veriDenetle({ ui: { titresim: 'evet', bildirim: { takip: 'bir', saat: '07:00' } } }).ui;
+    const b = DA.veriDenetle({ ui: { titresim: true, bildirim: { saat: '25:00' } } }).ui;
+    return JSON.stringify({ bildirim: a.bildirim, titresim: a.titresim }) + '|' + JSON.stringify({ bildirim: b.bildirim });
+  }));
+
   /* ---- Hareket ve reduced-motion ---- */
   const hareket = await sayfa.evaluate(() => {
     const k = getComputedStyle(document.documentElement);
@@ -4114,13 +4312,16 @@ function ornekDurum(tema) {
   yk.menu = await sayfa.waitForFunction(() => DA.hazir(['bls']), null, { timeout: 15000 }).then(() => 'yüklendi', () => 'yüklenmedi');
   /* TürKomp cihazda yokken ekran bir kez denedikten sonra durulmalı: önceden
      her çizim yeniden yükleyip yeniden çiziyordu (sonsuz döngü). Yüklemenin
-     ardından gelen tek meşru çizim ilk pencerede biter; çizim ikinci yarım
-     saniyede sayılır, durulmuş ekranda sıfır. */
+     ardından gelen tek meşru çizim ilk pencerede biter; çizim ondan sonraki
+     yarım saniyede sayılır, durulmuş ekranda sıfır. İlk pencere 1,5 sn:
+     500 ms'de, dört test paralel koşarken meşru çizim pencereye sarktı ve
+     test bir kez yanlış kırıldı. Döngü sonsuz olduğu için uzun bekleme
+     hatayı gizlemez. */
   yk.dongu = await sayfa.evaluate(() => new Promise((tamam) => setTimeout(() => {
     let n = 0; const asil = DA.render;
     DA.render = function () { n++; return asil.apply(this, arguments); };
     setTimeout(() => { DA.render = asil; tamam(n); }, 500);
-  }, 500)));
+  }, 1500)));
   await sayfa.evaluate(async () => { const S = DA.state(); S.menus = S.menus.filter((m) => m.id !== 'an5'); DA.save(); await DA.depoBekle(); });
   /* domates 100 g Ca 10 (BLS G561100); peynir TürKomp yok → kalsiyuma katılmaz */
   uiEkle('Menü: yüklenmemiş veri bankaları bulunuyor', '["bls","turkomp"]|false', yk.gerek);

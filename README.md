@@ -151,6 +151,28 @@ PBKDF2-SHA256 310 000 tur, her dosyada yeni tuz ve IV). Dosya iCloud, Drive ya d
 e-postaya çıksa bile danışan bilgileri parola olmadan okunamaz. Parola kaybolursa
 yedek açılamaz; kurtarma yolu yoktur.
 
+## iOS uygulaması (Capacitor kabuğu)
+
+`kabuk/` klasörü App Store paketi içindir (Capacitor 8). Web uygulaması derlemesiz kalır;
+kabuk içinde `js/yerel.js` şunları kullanır:
+
+- titreşim (seçim, silme, form gönderimi; Ayarlar'dan kapatılır)
+- takip günü yerel bildirimi (son ölçüm + takip aralığı)
+  - Ayarlar'dan açılır. İzin o anda istenir.
+  - Kilit ekranında görüneceği için bildirimde danışan adı yok, yalnız sayı yazar.
+- sistem paylaşım sayfası (metin, yedek, şablon)
+- yazdırma / PDF (WKWebView'de `window.print()` çalışmadığı için Printer eklentisi)
+- temaya göre durum çubuğu
+
+Ayrıca şunlar ayarlı:
+
+- iOS safe area: çentik ve ana ekran çubuğu, yan çevrilince de
+- sayfa esnemesi kapalı
+- metin seçimi kapalı (girdiler hariç)
+
+App Tracking Transparency bilerek yok: uygulama veri toplamıyor ve izleme yapmıyor.
+Kurulum ve App Store adımları: [kabuk/README.md](kabuk/README.md).
+
 ## Yayınlama (GitHub Pages)
 
 Repo → Settings → Pages → Source: `Deploy from a branch`, Branch: `main` / `(root)`.

@@ -1,0 +1,23 @@
+{
+  "name": "diyet-asistani-kabuk",
+  "private": true,
+  "description": "Diyet Asistanı iOS kabuğu (Capacitor). Web uygulaması derlemesizdir; bu klasör yalnız App Store paketi içindir.",
+  "type": "module",
+  "scripts": {
+    "hazirla": "node hazirla.mjs",
+    "ios": "node hazirla.mjs && npx cap sync ios && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
+    "@capacitor/filesystem": "^8.0.0",
+    "@capacitor/haptics": "^8.0.0",
+    "@capacitor/local-notifications": "^8.0.0",
+    "@capacitor/share": "^8.0.0",
+    "@capacitor/status-bar": "^8.0.0",
+    "@capgo/capacitor-printer": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  }
+}

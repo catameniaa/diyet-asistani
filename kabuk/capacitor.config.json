@@ -1,0 +1,15 @@
+{
+  "appId": "com.ornek.diyetasistani",
+  "appName": "Diyet Asistanı",
+  "webDir": "www",
+  "backgroundColor": "#0A0807",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0A0807"
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK"
+    }
+  }
+}

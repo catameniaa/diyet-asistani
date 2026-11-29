@@ -36,7 +36,16 @@ Bunlar tartışılmış kararlardır; değiştirmeden önce sor.
   Başvuru verisi ayrı: kullanıcının içe aktardığı TürKomp `dyt-veri` /
   `banka` / `turkomp` (js/turkomp.js). Danışan kaydına ve yedeğe girmez.
 - **Sunucu yok, hesap yok, izleme yok.** Veri kullanıcının cihazından
-  çıkmaz. Analitik, reklam, uzak uç nokta ekleme.
+  çıkmaz. Analitik, reklam, uzak uç nokta ekleme. App Tracking Transparency
+  (ATT) da eklenmez: izleme yok; ATT istemek izleme beyanı demektir.
+- **iOS kabuğu (`kabuk/`, Kasım 2026):** App Store paketi için Capacitor
+  projesi. npm yalnız orada; web uygulaması (`js/`) hiçbir paketi içe
+  aktarmaz. Eklentilere `js/yerel.js` `window.Capacitor` üzerinden ulaşır;
+  tarayıcıda köprü pasiftir. WKWebView'de `window.print()` ve `<a download>`
+  çalışmaz; köprü bunları eklentiye çevirir. Yeni bir indirme ya da
+  yazdırma yolu da `<a download>` / `window.print()` üzerinden gitmeli ki
+  kabukta çalışsın. `kabuk/hazirla.mjs` web dosyalarını sw.js `ASSETS`
+  listesinden kopyalar. Ayrıntı: `kabuk/README.md`.
 - **Çevrimdışı:** `sw.js` tüm dosyaları önbelleğe alır (önce ağ, 3 sn,
   olmazsa önbellek).
 

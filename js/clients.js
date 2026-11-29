@@ -150,6 +150,17 @@
     return g >= ar ? { c, gun: g, gecikme: g - ar } : null;
   }).filter(Boolean).sort((a, b) => b.gecikme - a.gecikme);
   DA.gecenGun = gecenGun;
+  /* Bir sonraki takip günü: son ölçüm + takip aralığı (YYYY-AA-GG). Ölçümü
+     olmayan ya da hatırlatması kapalı danışan için null. Yerel bildirim
+     (js/yerel.js) bu günü planlar; ana sayfadaki liste takipGereken'den. */
+  DA.takipTarihi = (c) => {
+    const ar = c.aralik == null ? 21 : c.aralik;
+    if (!ar) return null;
+    const m = sortedMeas(c), son = m[m.length - 1];
+    if (!son || !/^\d{4}-\d{2}-\d{2}$/.test(son.d)) return null;
+    const p = son.d.split('-').map(Number), t = new Date(p[0], p[1] - 1, p[2] + ar);
+    return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+  };
 
   /* Son N günde (varsayılan 7) kaydedilmiş ölçüm sayısı. Ana sayfa envanter
      yerine iş temposunu göstersin diye eklendi: "kaç danışanım var" her gün

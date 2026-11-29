@@ -164,6 +164,15 @@
           });
         }
       }
+      /* yerel uygulama ayarları (js/yerel.js) */
+      if (ui.titresim != null && typeof ui.titresim !== 'boolean') delete ui.titresim;
+      if (ui.bildirim != null) {
+        if (!nesneMi(ui.bildirim)) delete ui.bildirim;
+        else {
+          if (typeof ui.bildirim.takip !== 'boolean') delete ui.bildirim.takip;
+          if (typeof ui.bildirim.saat !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(ui.bildirim.saat)) delete ui.bildirim.saat;
+        }
+      }
       if (ui.cikti != null) {
         if (!nesneMi(ui.cikti)) delete ui.cikti;
         else Object.keys(ui.cikti).forEach((t) => {
