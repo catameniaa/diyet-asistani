@@ -26,7 +26,7 @@
 
   /* Favoriler ve son açılanlar */
   function quickRow() {
-    const f = DA.favs(), r = DA.recents().filter((x) => !DA.isFav(x.h));
+    const f = DA.favs().filter((x) => !DA.rotaGizli(x.h)), r = DA.recents().filter((x) => !DA.isFav(x.h) && !DA.rotaGizli(x.h));
     let h = '';
     if (f.length) h += '<div class="sect">Favoriler</div><div class="chips">' +
       f.map((x) => '<a class="chip" href="' + esc(x.h) + '">' + esc(x.t) + '</a>').join('') + '</div>';
@@ -224,9 +224,12 @@
 
     return {
       title: 'Ayarlar', tab: 'ana', back: 'ana',
-      html: '<div class="sect">Görünüm</div><div class="card"><label class="fld"><span>Tema</span>' + themeSeg + '</label>' +
+      /* Seçiciler label değil radiogroup: label içinde label geçersizdi ve
+         "Tema" / "Yazı boyutu" adı yalnız ilk seçeneğe bağlanıyordu, grup
+         adsız kalıyordu. */
+      html: '<div class="sect">Görünüm</div><div class="card"><div class="fld" role="radiogroup" aria-labelledby="temaEt"><span id="temaEt">Tema</span>' + themeSeg + '</div>' +
         '<p class="muted tiny" style="margin:0">Otomatik seçilirse telefonunun görünüm ayarını izler.</p>' +
-        '<label class="fld mt"><span>Yazı boyutu</span>' + yaziSeg + '</label>' +
+        '<div class="fld mt" role="radiogroup" aria-labelledby="yaziEt"><span id="yaziEt">Yazı boyutu</span>' + yaziSeg + '</div>' +
         '<p class="muted tiny" style="margin:0">Sistem: iPhone’un metin boyutu ayarını izler (Ayarlar → Ekran ve Parlaklık → Metin Boyutu).</p></div>' +
         (DA.yerel ? DA.yerel.ayarKarti() : '') +
 
@@ -259,6 +262,7 @@
         '<div class="sect">Hakkında</div><div class="card small muted">' +
         '<p style="margin-top:0"><b style="color:var(--ink)">' + esc(DA.APP) + '</b> — ücretsiz, reklamsız, çevrimdışı çalışır.</p>' +
         '<p>Hazırlayan: <b style="color:var(--ink)">' + esc(DA.dyt()) + '</b></p>' +
+        '<p><a href="gizlilik.html">Gizlilik politikası</a> — veri toplanmaz, her şey bu cihazda kalır.</p>' +
         '<p style="margin-bottom:0">Hesaplayıcılar yaygın kullanılan formüllere dayanır; besin değerleri yaklaşık ortalamalardır. Eğitim ve yardımcı araç amaçlıdır, bireysel tıbbi tavsiye yerine geçmez; klinik kararlar için güncel kılavuzlara ve kurum protokollerine bakın.</p></div>' +
         '<div class="brandline"><span class="r"></span><b>' + esc(DA.dyt()) + '</b></div>',
       mount() { depoCiz(); }
@@ -520,8 +524,14 @@
     if (DA.foodsInvalidate) DA.foodsInvalidate();
     DA.render(false);
   };
-  DA.actions.wipe = () => {
-    if (!confirm('Tüm veriler kalıcı olarak silinecek. Emin misin?')) return;
-    DA.replaceState({}); DA.toast('Tüm veriler silindi'); DA.render(false);
+  /* Anlık kopyalar da silinir. Eskiden yalnız kayıt siliniyordu, son 12
+     kopyada danışan verisi kalıyordu; onay "kalıcı olarak silinecek"
+     diyordu (KVKK silme hakkı, gizlilik politikası). Önce kayıt boşalır:
+     o sırada yazılmakta olan bir kopya varsa temizlikten önce biter. */
+  DA.actions.wipe = async () => {
+    if (!confirm('Tüm veriler ve otomatik kopyalar kalıcı olarak silinecek. Emin misin?')) return;
+    DA.replaceState({});
+    if (DA.depoTemizle) await DA.depoTemizle();
+    DA.toast('Tüm veriler silindi'); DA.render(false);
   };
 })();

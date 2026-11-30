@@ -582,12 +582,20 @@ function ornekDurum(tema) {
       if (geri) geri([{ isIntersecting: true }, { isIntersecting: false }]);
       o.topluKayit = cub() ? cub().dataset.gorunur + '|' + cub().hidden : 'çubuk yok';
       window.IntersectionObserver = Asil; DA.render(false); }
+    /* çubuğa dokununca odak sonuç kartına geçer (ekran okuyucu sonucu okusun) */
+    DA.actions.sonucaGit();
+    o.sonucOdak = (document.activeElement || {}).id;
     ara.remove(); window.scrollTo(0, 0);
     /* danışan: bölüm çipleri; atlanan bölüm seçili */
     location.hash = 'danisan/c1'; DA.render(false);
     const bz = document.querySelector('#bolumGez'), olc = document.getElementById('dOlcum');
     if (bz && olc) { olc.scrollIntoView(); DA.bolumIsaretle(); }
     o.bolum = (bz ? bz.querySelectorAll('.chip').length : 0) + '|' + ((bz && bz.querySelector('.chip.on')) || {}).textContent;
+    /* seçili çip aria-current taşır, yalnız o; atlayınca odak bölüme geçer */
+    o.bolumAria = bz ? Array.from(bz.querySelectorAll('[aria-current="true"]')).map((c) => c.textContent).join(',') : 'şerit yok';
+    const planCip = bz && bz.querySelector('[data-hedef="dPlan"]');
+    if (planCip) DA.actions.bolumeGit(planCip);
+    o.bolumOdak = (document.activeElement || {}).id;
     window.scrollTo(0, 0);
     /* besin grubu rengi: Tahıl & Ekmek simgesi --grp-tah */
     location.hash = 'besin'; DA.render(false);
@@ -643,6 +651,9 @@ function ornekDurum(tema) {
   uiEkle('Hesaplayıcı: sonuç kartı görünmezken alt çubukta', 'true|Hedef enerji|true', gd.cubuk);
   uiEkle('Hesaplayıcı: toplu gözcü kaydında son durum geçerli', '0|false', gd.topluKayit);
   uiEkle('Danışan: bölüm çipleri, atlanan bölüm seçili', '6|Ölçümler', gd.bolum);
+  uiEkle('Danışan: seçili bölüm çipi aria-current taşıyor (yalnız o)', 'Ölçümler', gd.bolumAria);
+  uiEkle('Danışan: çipe dokununca odak bölüme geçiyor', 'dPlan', gd.bolumOdak);
+  uiEkle('Hesaplayıcı: sonuç çubuğuna dokununca odak sonuç kartında', 'calcOut', gd.sonucOdak);
   uiEkle('Besin grubu rengi simgede', true, gd.grupRenk);
   uiEkle('Bulunamayan kayıt: boş durum ve geri düğmesi', 'Liste bulunamadı|#/liste;Menü bulunamadı|#/menu;Danışan bulunamadı|#/danisan', gd.yok);
   uiEkle('Uzun danışan adı listeyi yana taşırmıyor (375 px)', 0, gd.tasma);
@@ -1068,7 +1079,83 @@ function ornekDurum(tema) {
     o.dokunma = location.hash;
     return o;
   });
+  /* Mağaza sürümü (App Store 1.4.2: ilaç dozu hesaplayıcıları yalnız üretici,
+     hastane, üniversite vb. kaynaklıysa kabul): insülin (KH sayımı: İ:KH,
+     düzeltme faktörü, bolus) ve GIR kabukta yok. Web sürümünde duruyorlar
+     (bu tarayıcı sayfasındaki öteki testler onları kullanıyor). Kullanıcının
+     favori/son kullanılan kaydı silinmez, yalnız gösterilmez. */
+  const mg = await yerelSayfa.evaluate(() => {
+    const o = {}, ids = ['khsayim', 'gir'], var_ = (s) => !!document.querySelector('#app ' + s);
+    o.kayit = ids.map((id) => DA.calcs.some((c) => c.id === id)).join(',');
+    location.hash = 'hesapla'; DA.render(false);
+    o.liste = ids.map((id) => var_('a[href="#/hesapla/' + id + '"]')).join(',') + '|' + var_('a[href="#/hesapla/bki"]');
+    location.hash = 'hesapla/khsayim'; DA.render(false);
+    o.rota = var_('form[data-calc]') + '|' + /mağazası? sürümünde/.test(DA.$('#app').textContent);
+    location.hash = 'hesapla/khdagilim'; DA.render(false);
+    o.baglanti = var_('a[href="#/hesapla/khsayim"]');
+    const S = DA.state();
+    S.ui.fav = [{ h: '#/hesapla/gir', t: 'GIR', ico: 'drip' }, { h: '#/hesapla/bki', t: 'BKİ', ico: 'calc' }];
+    S.ui.recent = [{ h: '#/hesapla/khsayim?c=c1', t: 'KH sayımı', ico: 'syringe' }];
+    location.hash = 'ana'; DA.render(false);
+    o.ana = var_('a[href^="#/hesapla/gir"]') + '|' + var_('a[href^="#/hesapla/khsayim"]') + '|' + var_('a[href="#/hesapla/bki"]');
+    o.korundu = S.ui.fav.length + '|' + S.ui.recent.length;
+    return o;
+  });
+  uiEkle('Mağaza sürümü: insülin ve GIR hesaplayıcıları kabukta yok', 'false,false', mg.kayit);
+  uiEkle('Mağaza sürümü: hesaplayıcı listesinde yoklar (BKİ duruyor)', 'false,false|true', mg.liste);
+  uiEkle('Mağaza sürümü: doğrudan adres açıklama gösteriyor, form yok', 'false|true', mg.rota);
+  uiEkle('Mağaza sürümü: KH dağılımından KH sayımına bağlantı yok', false, mg.baglanti);
+  uiEkle('Mağaza sürümü: favori/son kullanılanlarda görünmüyor', 'false|false|true', mg.ana);
+  uiEkle('Mağaza sürümü: kullanıcının favori kaydı silinmiyor', '2|1', mg.korundu);
+  uiEkle('Web sürümü: insülin ve GIR hesaplayıcıları duruyor', 'true,true',
+    await sayfa.evaluate(() => ['khsayim', 'gir'].map((id) => DA.calcs.some((c) => c.id === id)).join(',')));
   await yerelSayfa.close();
+
+  /* ---- Gizlilik politikası (App Store 5.1.1: hem uygulamada hem App Store
+     Connect'te bağlantı ister). Sayfanın söyledikleri uygulamanın gerçek
+     davranışıyla aynı olmalı; aşağıdaki "Tüm verileri sil" testi bu yüzden. */
+  {
+    const gp = await tarayici.newPage({ viewport: { width: 375, height: 812 }, serviceWorkers: 'block' });
+    const ghata = [];
+    gp.on('pageerror', (e) => ghata.push(e.message));
+    gp.on('console', (m) => { if (m.type() === 'error') ghata.push(m.text()); });
+    const yanit = await gp.goto(B + 'gizlilik.html', { waitUntil: 'domcontentloaded' });
+    const g = await gp.evaluate(() => ({
+      dil: document.documentElement.lang, h1: (document.querySelector('h1') || {}).textContent,
+      geri: !!document.querySelector('a[href="index.html#/daha"]'),
+      iletisim: !!document.querySelector('a[href="https://github.com/catameniaa/diyet-asistani/issues"]'),
+      tasma: document.documentElement.scrollWidth > document.documentElement.clientWidth, metin: document.body.textContent }));
+    await gp.close();
+    uiEkle('Gizlilik: sayfa açılıyor (Türkçe, başlık, uygulamaya dönüş, iletişim, taşma yok, hata yok)',
+      '200|tr|Gizlilik politikası|true|true|false|0', [yanit.status(), g.dil, g.h1, g.geri, g.iletisim, g.tasma, ghata.length].join('|'));
+    uiEkle('Gizlilik: veri toplanmaz; reklam ve izleme yok; bildirimde ad yok; silme yolu yazılı', 'true|true|true|true',
+      ['Diyet Asistanı hiçbir kişisel veri toplamaz', 'reklam, analitik ya da izleme', 'bildiriminde danışan adı yer almaz', 'Tüm verileri sil']
+        .map((s) => g.metin.indexOf(s) >= 0).join('|'));
+  }
+  uiEkle('Gizlilik: Ayarlar → Hakkında’da bağlantı', true, await sayfa.evaluate(() => {
+    location.hash = 'daha'; DA.render(false); return !!document.querySelector('#app a[href="gizlilik.html"]'); }));
+  uiEkle('Gizlilik: sayfa çevrimdışı önbellekte (sw.js ASSETS)', true, /'gizlilik\.html'/.test(fs.readFileSync(path.join(KOK, 'sw.js'), 'utf8')));
+
+  /* Tüm verileri sil: anlık kopyalar da silinir. Eskiden yalnız kayıt
+     siliniyor, son 12 kopyada danışan verisi kalıyordu; onay metni
+     "kalıcı olarak silinecek" diyordu. Ayrı sayfa: silme ortak durumu bozmasın. */
+  {
+    const sp = await tarayici.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    await sp.goto(B + '#/daha', { waitUntil: 'domcontentloaded' });
+    await sp.waitForFunction(() => window.DA && DA.state && DA.depoListe);
+    await sp.evaluate(ornekDurum, 'light');
+    const sil = await sp.evaluate(async () => {
+      const ad = DA.state().clients[0].name, icerir = async () => (await DA.depoListe()).filter((k) => String(k.json).indexOf(ad) >= 0).length;
+      await DA.depoAnlik(true);
+      const once = await icerir() > 0;
+      window.confirm = () => true;
+      await DA.actions.wipe();
+      await DA.depoBekle();
+      return once + '|' + (await icerir()) + '|' + DA.state().clients.length;
+    });
+    await sp.close();
+    uiEkle('Tüm verileri sil: anlık kopyalarda da danışan kalmıyor', 'true|0|0', sil);
+  }
   uiEkle('Yerel: kabuk algılanıyor', 'true|true', yr.kur);
   uiEkle('Yerel: durum çubuğu temaya göre', 'LIGHT|DARK', yr.durum);
   uiEkle('Yerel: çipte hafif titreşim, kapalıyken yok', '{"style":"LIGHT"}|1|1', yr.titresim);
@@ -1181,6 +1268,11 @@ function ornekDurum(tema) {
     const r = document.querySelector('#yaziSec input[value=cokbuyuk]');
     if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
     o.secim = (r ? kok.dataset.yazi + '|' + DA.state().ui.yazi : 'seçici yok');
+    /* Seçiciler radiogroup: grup adı aria-labelledby'den; label içinde label
+       yok (eskiden "Tema" adı yalnız ilk seçeneğe bağlanıyordu). */
+    o.grup = Array.from(document.querySelectorAll('#app [role=radiogroup]')).map((g) =>
+      (document.getElementById(g.getAttribute('aria-labelledby')) || {}).textContent + ':' + g.querySelectorAll('input[type=radio]').length).join(',') +
+      '|' + document.querySelectorAll('#app label label').length;
     /* sekme etiketi büyümez, tek satır; tarih + danışan alt alta (kesilmesin) */
     location.hash = 'liste/ll'; DA.render(false);
     const sek = Array.from(document.querySelectorAll('.tabs a'));
@@ -1198,6 +1290,20 @@ function ornekDurum(tema) {
   uiEkle('Yazı boyutu: kök, ikincil metin ve girdi (Normal, Büyük, Çok büyük, Sistem)', '16|13|16;18|14.625|18;20|16.25|20;16|13|16', yz.olcek);
   uiEkle('Yazı boyutu: kök 16 px altına inse de girdi 16 px', '12|9.75|16', yz.altSinir);
   uiEkle('Yazı boyutu: Ayarlar’daki seçim uygulanıyor ve kaydediliyor', 'cokbuyuk|cokbuyuk', yz.secim);
+  uiEkle('Ayarlar: Tema ve Yazı boyutu adlı radyo grupları, iç içe etiket yok', 'Tema:3,Yazı boyutu:4|0', yz.grup);
+  /* Klavyeyle (ok tuşu) seçince odak halkası görünür etikette: radyo
+     opacity:0 olduğu için halka eskiden hiç görünmüyordu. */
+  /* hashchange sonradan gelip ekranı yeniden çizerse odak kaybolur: önce o beklenir */
+  await sayfa.evaluate(() => new Promise((ok) => {
+    addEventListener('hashchange', () => setTimeout(() => { document.querySelector('#yaziSec input[value=normal]').focus(); ok(); }, 0), { once: true });
+    location.hash = 'daha';
+  }));
+  await sayfa.keyboard.press('ArrowRight');
+  uiEkle('Ayarlar: seçicide klavye odağı görünür (2 px halka)', 'buyuk|solid|2px', await sayfa.evaluate(() => {
+    const a = document.activeElement, sp = a && a.nextElementSibling, st = sp ? getComputedStyle(sp) : {};
+    const r = (a ? a.value : 'odak yok') + '|' + st.outlineStyle + '|' + st.outlineWidth;
+    DA.setYazi('normal'); DA.render(false); return r;
+  }));
   uiEkle('Yazı boyutu: sekme etiketi 11 px, tek satır (Çok büyük)', '5|true|true', yz.sekme);
   uiEkle('Yazı boyutu: yarım alanlar Çok büyükte alt alta, Normalde yan yana (375 px)', 'alt alta|yan yana', yz.izgaraBuyuk + '|' + yz.izgaraNormal);
   uiEkle('Kayıt denetimi: geçersiz yazı boyutu atılır', 'yok|buyuk', await sayfa.evaluate(() =>

@@ -212,6 +212,14 @@
   function kur() {
     if (!yerelMi()) return;
     document.documentElement.classList.add('yerel');
+    /* App Store 1.4.2: ilaç dozu hesaplayıcıları yalnız üretici, hastane,
+       üniversite, eczane ya da onaylı kuruluş kaynaklıysa kabul ediliyor.
+       İnsülin (KH sayımı: İ:KH, düzeltme faktörü, öğün bolusu) ve GIR
+       (dekstroz infüzyonu) mağaza sürümünden çıkar; web sürümünde kalır.
+       Takviye bilgileri (sporcu, yeniden besleme) hesaplayıcı değil,
+       kaynaklı başvuru tablosu: kullanıcı kararıyla duruyor. */
+    DA.MAGAZA_DISI = ['khsayim', 'gir'];
+    for (let i = DA.calcs.length - 1; i >= 0; i--) if (DA.MAGAZA_DISI.indexOf(DA.calcs[i].id) >= 0) DA.calcs.splice(i, 1);
     /* Web Share API'nin yerine eklenti: dosya paylaşan mevcut kod (yedek,
        ilerleme kartı) değişmeden çalışsın */
     if (eklenti('Share')) {

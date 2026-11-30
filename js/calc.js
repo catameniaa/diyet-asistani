@@ -246,7 +246,16 @@
     _gozcu = new IntersectionObserver((e) => { cubuk.dataset.gorunur = e[e.length - 1].isIntersecting ? '1' : '0'; sonucCubugu(); });
     _gozcu.observe(out);
   }
-  DA.actions.sonucaGit = () => { const o = DA.$('#calcOut'); if (o) o.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  /* Kaydırmayla birlikte odak da sonuç kartına geçer: yalnız kaydırınca
+     ekran okuyucu ve klavye çubukta kalıyor, sonucu okutmak için tekrar
+     aramak gerekiyordu. */
+  DA.actions.sonucaGit = () => {
+    const o = DA.$('#calcOut');
+    if (!o) return;
+    o.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    o.setAttribute('tabindex', '-1');
+    try { o.focus({ preventScroll: true }); } catch (e) { /* yok say */ }
+  };
 
   function readValues(form, c) {
     const v = {};
@@ -394,6 +403,11 @@
           '<a class="btn ghost block" href="#/referans">' + DA.icon('book') + ' TÜBER referans tabloları</a>' };
     }
     const c = byId(id);
+    if (!c && DA.MAGAZA_DISI.indexOf(id) >= 0) {
+      return { title: 'Bu sürümde yok', back: 'hesapla', html: '<div class="card">' + DA.emptyState('calc', { baslik: 'Bu hesaplayıcı bu sürümde yok',
+        aciklama: 'İlaç dozu hesaplayan araçlar (insülin, glukoz infüzyon hızı) uygulama mağazası sürümünde yer almıyor.',
+        eylem: { href: '#/hesapla', etiket: 'Hesaplayıcılara dön', ico: 'calc' } }) + '</div>' };
+    }
     if (!c) return { title: 'Bulunamadı', back: 'hesapla', html: DA.bulunamadi('Hesaplayıcı bulunamadı', '#/hesapla', 'Hesaplayıcılara dön', 'calc') };
     /* Ekranın ihtiyaç duyduğu veri henüz yüklenmediyse yükle ve yeniden çiz */
     if (c.data && !DA.hazir(c.data)) {

@@ -67,7 +67,7 @@
           'Oranı bilmiyorsan karbonhidrat sayımı ekranından hesaplayabilirsin.</p></div>' +
           '<div id="khdOut" aria-live="polite" aria-label="Öğün dağılımı">' + tabloHtml() + '</div>' +
           payHtml() +
-          '<div class="row between mb"><a class="btn ghost sm" href="#/hesapla/khsayim">' + icon('calc') + ' Karbonhidrat sayımı</a>' +
+          '<div class="row between mb">' + (DA.calcs.some((x) => x.id === 'khsayim') ? '<a class="btn ghost sm" href="#/hesapla/khsayim">' + icon('calc') + ' Karbonhidrat sayımı</a>' : '<span></span>') +
           '<button class="btn ghost sm" data-act="khdShare">' + icon('share') + ' Planı paylaş</button></div>' +
           '<div class="note">1 karbonhidrat değişimi = 15 g. Öğün payları hastanın alışkanlığına, insülin rejimine ve ' +
           'hekim planına göre değiştirilir; buradaki varsayılanlar yalnızca başlangıç noktasıdır.</div>'

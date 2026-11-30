@@ -312,12 +312,17 @@
   const BOLUM = [['dOzet', 'Özet'], ['dOlcum', 'Ölçümler'], ['dDeger', 'Değerlendirme'], ['dTani', 'Tanı'], ['dPlan', 'Plan'], ['dIzlem', 'İzlem']];
   function bolumGezinti() {
     return '<nav class="bolum-gez chips" id="bolumGez" aria-label="Danışan bölümleri">' + BOLUM.map((b, i) =>
-      '<button class="chip' + (i ? '' : ' on') + '" data-act="bolumeGit" data-hedef="' + b[0] + '">' + b[1] + '</button>').join('') + '</nav>';
+      '<button class="chip' + (i ? '' : ' on') + '" data-act="bolumeGit" data-hedef="' + b[0] + '"' + (i ? '' : ' aria-current="true"') + '>' + b[1] + '</button>').join('') + '</nav>';
   }
   DA.actions.bolumeGit = (el) => {
     const h = el.dataset.hedef === 'dOzet' ? null : document.getElementById(el.dataset.hedef);
     const yumusak = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (h) h.scrollIntoView({ block: 'start', behavior: yumusak ? 'smooth' : 'auto' }); else window.scrollTo({ top: 0, behavior: yumusak ? 'smooth' : 'auto' });
+    /* Odak da bölüme taşınır: yalnız kaydırınca VoiceOver ve klavye çipte
+       kalıyor, sonraki adım bölümün başından değil şeritten devam ediyordu.
+       preventScroll: yumuşak kaydırmayı kesmesin. */
+    const odak = h || DA.$('#app');
+    if (odak) { if (h) h.setAttribute('tabindex', '-1'); try { odak.focus({ preventScroll: true }); } catch (e) { /* yok say */ } }
   };
   function bolumIsaretle() {
     const nav = document.getElementById('bolumGez');
@@ -333,7 +338,13 @@
       const pay = parseFloat(getComputedStyle(el).scrollMarginTop) || nav.getBoundingClientRect().bottom;
       if (el.getBoundingClientRect().top <= pay + 2) akt = b[0];
     });
-    nav.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.hedef === akt));
+    /* Seçili çip renkle birlikte aria-current da taşır: ekran okuyucu
+       yalnız sınıfı göremiyor, hangi bölümde olunduğunu söyleyemiyordu. */
+    nav.querySelectorAll('.chip').forEach((c) => {
+      const on = c.dataset.hedef === akt;
+      c.classList.toggle('on', on);
+      if (on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
+    });
   }
   window.addEventListener('scroll', bolumIsaretle, { passive: true });
   DA.bolumIsaretle = bolumIsaretle;

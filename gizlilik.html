@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Gizlilik politikası — Diyet Asistanı</title>
+<link rel="icon" href="icons/icon-192.png">
+<!-- App Store (5.1.1) gizlilik politikasını hem uygulama içinde hem App
+     Store Connect'te bağlantı olarak istiyor. Tek kaynak bu dosya: uygulama
+     Ayarlar → Hakkında'dan buraya gelir, mağaza kaydı da aynı adresi gösterir
+     (https://catameniaa.github.io/diyet-asistani/gizlilik.html). Yazılanlar
+     uygulamanın gerçek davranışıdır; testler (tools/test/run.js) bu sözlerin
+     birkaçını ve "Tüm verileri sil"in anlık kopyaları da sildiğini denetler.
+     Davranış değişirse bu sayfa da değişmeli. -->
+<style>
+  :root { color-scheme: dark; --bg: #0A0807; --kart: #17110E; --ink: #FFF; --mute: #A8A09B; --cizgi: #2B211B; --vurgu: #FF8A36; }
+  @media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #F6F1ED; --kart: #FFF; --ink: #1D1612; --mute: #5F5650; --cizgi: #E6DDD6; --vurgu: #A3400E; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 680px; margin: 0 auto; }
+  h1 { font-size: 1.625rem; line-height: 1.15; letter-spacing: -.025em; margin: 12px 0 4px; }
+  h2 { font-size: 1.125rem; line-height: 1.3; margin: 28px 0 8px; }
+  p, li { color: var(--ink); overflow-wrap: break-word; }
+  ul { padding-left: 1.2em; }
+  .tarih { color: var(--mute); font-size: .8125rem; margin: 0 0 20px; }
+  .ozet { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 14px 16px; }
+  .ozet p { margin: 0; }
+  a { color: var(--vurgu); }
+  /* Dönüş bağlantısı dokunma hedefi en az 44 px (uygulamanın kuralı) */
+  .geri { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+  <a class="geri" href="index.html#/daha">‹ Uygulamaya dön</a>
+  <h1>Gizlilik politikası</h1>
+  <p class="tarih">Diyet Asistanı · Son güncelleme: 30 Kasım 2026</p>
+
+  <div class="ozet">
+    <p><b>Diyet Asistanı hiçbir kişisel veri toplamaz.</b> Sunucusu, hesabı, reklam, analitik ya da izleme aracı yoktur. Uygulamaya girdiğiniz her şey yalnızca sizin cihazınızda kalır; geliştirici sizin ve danışanlarınızın bilgilerini göremez.</p>
+  </div>
+
+  <h2>Cihazınızda saklananlar</h2>
+  <ul>
+    <li>Danışan kayıtları (ad, ölçümler, tahliller, notlar), menüler, diyet listeleri ve ayarlar.</li>
+    <li>Yanlışlıkla silmeye karşı otomatik anlık kopyalar (en fazla 12), yine aynı cihazda.</li>
+    <li>İçe aktardığınız besin veritabanı dosyaları.</li>
+  </ul>
+  <p>Bunlar uygulamanın kendi depolama alanında tutulur. Uygulama kilidini açarsanız kayıtlar ve anlık kopyalar AES-GCM 256 ile şifrelenir.</p>
+
+  <h2>Hiçbir veri bize gönderilmez</h2>
+  <p>Uygulama girdiğiniz bilgileri internete göndermez. iOS uygulaması tüm dosyalarıyla cihazda çalışır. Web sürümü GitHub Pages üzerinden yüklenir; sayfa yüklenirken GitHub, IP adresi gibi teknik kayıtlar tutabilir. Bu kayıtlar GitHub'ın gizlilik bildirimine tabidir ve girdiğiniz bilgileri içermez.</p>
+
+  <h2>Bildirimler</h2>
+  <p>iOS uygulamasında isteğe bağlı takip hatırlatması cihazın kendisinde planlanır, bir sunucudan gelmez. Kilit ekranında görünebileceği için hatırlatma bildiriminde danışan adı yer almaz; yalnızca o gün takibi olan danışan sayısı yazılır.</p>
+
+  <h2>Paylaşma, yazdırma ve yedek</h2>
+  <p>Bir liste, rapor, görsel ya da yedek yalnızca sizin başlattığınız işlemle ve sizin seçtiğiniz yere (ör. Mesajlar, Dosyalar, yazıcı) gider. Bundan sonra o kopyanın korunması seçtiğiniz uygulamaya ve size bağlıdır.</p>
+
+  <h2>İzinler</h2>
+  <p>Yalnızca takip hatırlatmasını açarsanız bildirim izni istenir. Kamera, konum, kişiler, sağlık verileri ya da reklam kimliğine erişilmez.</p>
+
+  <h2>Verileri silmek</h2>
+  <ul>
+    <li>Ayarlar → <b>Tüm verileri sil</b>: bu cihazdaki kayıtları ve anlık kopyaları siler.</li>
+    <li>iOS uygulamasını silmek de tüm verilerini cihazdan kaldırır.</li>
+    <li>Web sürümünde tarayıcının bu siteye ait verilerini silebilirsiniz.</li>
+  </ul>
+
+  <h2>Diyetisyen olarak sizin sorumluluğunuz</h2>
+  <p>Danışan bilgileri sağlık verisidir ve özel nitelikli kişisel veri sayılır (KVKK m.6). Bu bilgileri uygulamaya girerken danışanınızı aydınlatmak ve cihazınızı korumak sizin sorumluluğunuzdadır. Uygulama kilidini kullanmanızı öneririz.</p>
+
+  <h2>Çocuklar</h2>
+  <p>Uygulama diyetisyenler ve beslenme ve diyetetik öğrencileri içindir; çocuklara yönelik değildir.</p>
+
+  <h2>Değişiklikler ve iletişim</h2>
+  <p>Bu politika değişirse güncel hali bu sayfada, yeni tarihiyle yayımlanır. Sorularınız için: <a href="https://github.com/catameniaa/diyet-asistani/issues">github.com/catameniaa/diyet-asistani/issues</a></p>
+</main>
+</body>
+</html>

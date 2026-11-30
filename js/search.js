@@ -74,7 +74,7 @@
   function listHtml() {
     const s = trLower(q).trim();
     if (s.length < 2) {
-      const f = DA.favs(), r = DA.recents();
+      const f = DA.favs().filter((x) => !DA.rotaGizli(x.h)), r = DA.recents().filter((x) => !DA.rotaGizli(x.h));
       let h = DA.emptyState('search', { baslik: 'Her şeyi buradan ara',
         aciklama: 'Besin, hesaplayıcı, referans konusu, danışan ya da menü — hepsi tek aramada.' });
       if (f.length) h += '<div class="sect">Favoriler</div><div class="chips">' + f.map((x) => '<a class="chip" href="' + esc(x.h) + '">' + esc(x.t) + '</a>').join('') + '</div>';

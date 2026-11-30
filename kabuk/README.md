@@ -60,6 +60,15 @@ kopyalar, eşitler ve Xcode'u açar.
 - **App Privacy:** "Data Not Collected".
   - Veri cihazdan çıkmıyor.
   - Sunucu, hesap, analitik ve reklam yok.
+- **Gizlilik politikası URL'si (5.1.1, zorunlu):**
+  `https://catameniaa.github.io/diyet-asistani/gizlilik.html`. Aynı sayfa
+  uygulamada Ayarlar → Hakkında'dan açılır (`../gizlilik.html`). Davranış
+  değişirse sayfa da değişmeli; testler sayfadaki birkaç sözü ve "Tüm
+  verileri sil"in kopyaları da sildiğini denetliyor.
+- **Mağaza sürümünde olmayanlar (1.4.2, ilaç dozu hesaplayıcıları):**
+  KH sayımı (İ:KH, düzeltme faktörü, öğün bolusu) ve GIR. `js/yerel.js`
+  kabukta bunları çıkarır; web sürümünde duruyorlar. Takviye bilgileri
+  (sporcu, yeniden besleme) kullanıcı kararıyla duruyor.
 - **App Tracking Transparency yok, bilerek:**
   - Uygulama izleme yapmıyor.
   - Apple, izleme yapmayan uygulamanın gizlilik bilgisinde izleme beyan

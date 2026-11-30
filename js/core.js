@@ -363,6 +363,11 @@
     return i < 0;
   };
   DA.recents = () => (state.ui.recent = state.ui.recent || []);
+  /* Mağaza sürümünde bulunmayan hesaplayıcılar (js/yerel.js doldurur; web
+     sürümünde boş). Favori ve son açılanlar kayıtta kalır, yalnız bu
+     sürümde gösterilmez: aynı yedek web sürümüne dönünce yine çalışsın. */
+  DA.MAGAZA_DISI = [];
+  DA.rotaGizli = (h) => DA.MAGAZA_DISI.some((id) => new RegExp('^#/hesapla/' + id + '(\\?|$)').test(String(h || '')));
 
   /* ---- yardımcılar ---- */
   DA.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
