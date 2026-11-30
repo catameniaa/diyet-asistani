@@ -310,7 +310,7 @@
      plan. Üstte yapışkan bölüm çipleri bölüme atlatır; kaydırdıkça bulunulan
      bölüm seçili görünür. Sekmeye bölmek yerine atlama: her şey yine tek
      sayfada, yazdırma ve arama bozulmaz. */
-  const BOLUM = [['dOzet', 'Özet'], ['dOlcum', 'Ölçümler'], ['dDeger', 'Değerlendirme'], ['dTani', 'Tanı'], ['dPlan', 'Plan'], ['dIzlem', 'İzlem']];
+  const BOLUM = [['dOzet', 'Özet'], ['dOlcum', 'Ölçümler'], ['dDeger', 'Değerlendirme'], ['dTani', 'Tanı'], ['dPlan', 'Müdahale'], ['dIzlem', 'İzlem']];
   function bolumGezinti() {
     return '<nav class="bolum-gez chips" id="bolumGez" aria-label="Danışan bölümleri">' + BOLUM.map((b, i) =>
       '<button class="chip' + (i ? '' : ' on') + '" data-act="bolumeGit" data-hedef="' + b[0] + '"' + (i ? '' : ' aria-current="true"') + '>' + b[1] + '</button>').join('') + '</nav>';
@@ -441,7 +441,7 @@
       '<label class="fld"><span>Fiziksel aktivite düzeyi (PAL)</span><select name="pal">' +
       PALS.map((o) => '<option value="' + o[0] + '"' + (String(c.pal || '') === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') +
       '</select></label>' +
-      '<div class="fld"><span>Klinik durum</span><div class="chips" style="padding-bottom:2px">' +
+      '<div class="fld" role="group" aria-labelledby="klinikEt"><span id="klinikEt">Klinik durum</span><div class="chips" style="padding-bottom:2px">' +
       ETIKET.map((t) => '<label class="chip tag' + (((c.tags || []).indexOf(t[0]) >= 0) ? ' on' : '') + '">' +
         '<input type="checkbox" name="tag_' + t[0] + '"' + (((c.tags || []).indexOf(t[0]) >= 0) ? ' checked' : '') + '>' +
         esc(t[1]) + '</label>').join('') + '</div></div>' +

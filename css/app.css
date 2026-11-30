@@ -22,6 +22,8 @@
   --bg:#f6f1ed; --bg-2:#ede5df; --card:rgba(255,255,255,.86); --card-2:rgba(255,255,255,.72);
   --card-opak:#ffffff;
   --ink:#1a120d; --ink-2:#3d2f27; --mute:#6e625b; --line:rgba(80,52,36,.10); --line-2:rgba(80,52,36,.18);
+  /* Girdi kenarı: --line-2 alanı zeminden ~1,4:1 ayırıyordu; WCAG 1.4.11 en az 3:1 (beyazda 3,98:1). */
+  --alan-kenar:#8a7d75;
   /* Açık zeminde turuncu YAZI koyulaştırıldı (#FF6B25 kremde 2,8:1);
      dolgular (düğme, halka, çubuk) koyu temayla aynı turuncu. */
   --pri:#a83f0c; --pri-2:#ff8a36; --pri-ink:#160a04; --pri-soft:rgba(255,107,37,.12); --pri-line:rgba(255,107,37,.38);
@@ -97,7 +99,7 @@
     color-scheme:dark;
     --bg:#0a0807; --bg-2:#17110e; --card:rgba(33,25,20,.80); --card-2:rgba(255,236,224,.05);
     --card-opak:#17110e;
-    --ink:#ffffff; --ink-2:#e8e1dc; --mute:#a8a09b; --line:rgba(168,150,138,.13); --line-2:rgba(168,150,138,.22);
+    --ink:#ffffff; --ink-2:#e8e1dc; --mute:#a8a09b; --line:rgba(168,150,138,.13); --line-2:rgba(168,150,138,.22); --alan-kenar:#8c827c;
     --pri:#ff6b25; --pri-2:#ff8a36; --pri-ink:#160a04; --pri-soft:rgba(255,107,37,.14); --pri-line:rgba(255,107,37,.40);
     --acc:#ffb76b; --acc-soft:rgba(255,183,107,.12);
     --ok:#7fd9a8; --ok-bg:rgba(127,217,168,.10); --warn:#ffd27a; --warn-bg:rgba(255,210,122,.10); --bad:#ff9c8a; --bad-bg:rgba(255,156,138,.11); --info:#abc9ff; --info-bg:rgba(171,201,255,.09);
@@ -120,7 +122,7 @@
   color-scheme:dark;
   --bg:#0a0807; --bg-2:#17110e; --card:rgba(33,25,20,.80); --card-2:rgba(255,236,224,.05);
   --card-opak:#17110e;
-  --ink:#ffffff; --ink-2:#e8e1dc; --mute:#a8a09b; --line:rgba(168,150,138,.13); --line-2:rgba(168,150,138,.22);
+  --ink:#ffffff; --ink-2:#e8e1dc; --mute:#a8a09b; --line:rgba(168,150,138,.13); --line-2:rgba(168,150,138,.22); --alan-kenar:#8c827c;
   --pri:#ff6b25; --pri-2:#ff8a36; --pri-ink:#160a04; --pri-soft:rgba(255,107,37,.14); --pri-line:rgba(255,107,37,.40);
   --acc:#ffb76b; --acc-soft:rgba(255,183,107,.12);
   --ok:#7fd9a8; --ok-bg:rgba(127,217,168,.10); --warn:#ffd27a; --warn-bg:rgba(255,210,122,.10); --bad:#ff9c8a; --bad-bg:rgba(255,156,138,.11); --info:#abc9ff; --info-bg:rgba(171,201,255,.09);
@@ -358,11 +360,14 @@ p,.ea,.li .s,.note,.muted.small{text-wrap:pretty}
    parola alanı 30 px yüksekliğinde ve 16 px altı puntoyla kalıyordu (iOS
    odaklanınca sayfayı yakınlaştırır). */
 /* type=month da burada: listede yoktu, toplu menüdeki ay seçici 30 px'lik çıplak tarayıcı kutusu kalıyordu */
-input[type=text],input[type=search],input[type=date],input[type=month],input[type=number],input[type=password],select,textarea{width:100%;padding:12px 14px;border:1px solid var(--line-2);border-radius:var(--r-s);background:var(--card-2);font-size:var(--t-input);min-height:48px;-webkit-appearance:none;appearance:none;transition:border-color .14s,box-shadow .14s,background .14s}
-input::placeholder,textarea::placeholder{color:var(--mute);opacity:.75}
+input[type=text],input[type=search],input[type=date],input[type=month],input[type=number],input[type=password],select,textarea{width:100%;padding:12px 14px;border:1px solid var(--alan-kenar);border-radius:var(--r-s);background:var(--card-2);font-size:var(--t-input);min-height:48px;-webkit-appearance:none;appearance:none;transition:border-color .14s,box-shadow .14s,background .14s}
+/* Yer tutucu tam opak: .75 ile açık temada ~3,3:1'e düşüyordu (ipucu taşıyor) */
+input::placeholder,textarea::placeholder{color:var(--mute);opacity:1}
 select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a8a09b' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
 textarea{min-height:96px;resize:vertical}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri-line);box-shadow:0 0 0 3px var(--pri-soft),0 0 18px rgba(255,107,37,.12)}
+/* Odak halkası katı 2 px: --pri-line/--pri-soft gölgesi zemine karşı
+   ~1,4–1,9:1'di (WCAG 2.4.7 / 1.4.11 en az 3:1 ister). */
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pri);outline-offset:1px;border-color:var(--pri)}
 /* Yan yana iki alan, sığmazsa alt alta. Sabit 1fr 1fr iken büyük yazıda
    yarım genişlikteki tarih ve seçim kutusu kesiliyordu. Sütun en az 9em
    (yazıyla büyür) ve en az yarı genişlik (üç sütun olmasın); auto-fill
@@ -404,9 +409,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri-line
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px}
 .uyari-metin{color:var(--warn);font-weight:600}
 .seg{display:flex;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-s);padding:3px;gap:3px}
-.seg label{flex:1;margin:0}
-.seg input{position:absolute;opacity:0;pointer-events:none}
-.seg span{display:block;text-align:center;padding:9px 6px;border-radius:9px;font-weight:600;font-size:var(--t-sm);color:var(--mute);cursor:pointer;transition:background .12s,color .12s}
+.seg label{flex:1;margin:0;position:relative}
+/* Radyo seçeneğin tamamını kaplar: 24 px'lik kutu VoiceOver'ın dokunma
+   noktasıydı. Seçenek en az 44 px (span 9 px + satır ~37 px kalıyordu). */
+.seg label>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:44px;text-align:center;padding:6px;border-radius:9px;font-weight:600;font-size:var(--t-sm);color:var(--mute);cursor:pointer;transition:background .12s,color .12s}
 .seg input:checked+span{background:var(--pri-soft);color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri-line)}
 /* Radyo düğmesi görünmez (opacity:0); odak halkası onun yerine etikette.
    Yoksa klavye ile tema ve yazı boyutu seçerken odak hiç görünmüyordu. */
@@ -502,6 +509,8 @@ input[type=checkbox], input[type=radio] { width: 24px; height: 24px; accent-colo
 .chips.wrap{flex-wrap:wrap;overflow-x:visible}
 .chip.tag{cursor:pointer;user-select:none}
 .chip.tag input{position:absolute;opacity:0;pointer-events:none}
+/* kutu görünmez: klavye odağı çipin kendisinde görünsün */
+.chip.tag:has(input:focus-visible){outline:2px solid var(--pri);outline-offset:2px}
 .chip.tag:has(input:checked){background:var(--grad);color:var(--pri-ink);border-color:transparent}
 .chips.wrap{flex-wrap:wrap;overflow:visible}
 .li .end.up{color:var(--warn);font-weight:700}
@@ -532,12 +541,12 @@ input[type=checkbox], input[type=radio] { width: 24px; height: 24px; accent-colo
 .res .v{font-weight:700;font-size:var(--t-lg);line-height:var(--lh-lg);letter-spacing:var(--ls-lg);text-align:right}
 .res.hl{background:linear-gradient(120deg,rgba(255,107,37,.16),rgba(255,138,54,.05));margin:6px -16px;padding:13px 16px;border-radius:var(--r-s);border-bottom:0;box-shadow:inset 0 0 0 1px var(--pri-line)}
 .res.hl .v{color:var(--pri);font-family:var(--font-sayi);font-size:var(--t-xl);line-height:var(--lh-xl);letter-spacing:-.02em}
-.res.hl .l{color:var(--pri);font-weight:600;opacity:.9}
+.res.hl .l{color:var(--pri);font-weight:600}
 .res.islemli{align-items:center}
 .res.islemli .v{display:flex;align-items:center;gap:var(--s-1);font-size:var(--t-md);line-height:var(--lh-md)}
 .res.islemli .iconbtn{margin-right:-10px}   /* görünür simge kart kenarıyla hizalı, dokunma alanı 44 px kalır */
 .res .sub{display:block;font-size:var(--t-xs);line-height:var(--lh-xs);color:var(--mute);font-weight:400;margin-top:2px}
-.res.hl .sub{color:var(--pri);opacity:.8}
+.res.hl .sub{color:var(--pri)}
 
 /* çubuklar */
 /* İlerleme çubuğu: ince iz, turuncu degrade dolgu ve hafif parıltı */
@@ -564,7 +573,7 @@ input[type=checkbox], input[type=radio] { width: 24px; height: 24px; accent-colo
   font-size:var(--t-sm);line-height:1;letter-spacing:0;font-variant-numeric:normal;white-space:nowrap}
 .macros .vu{font-size:var(--t-xs);margin-left:2px}
 .res .vu{font-size:var(--t-sm)}
-.res.hl .vu{color:var(--pri);opacity:.72}
+.res.hl .vu{color:var(--pri)}
 /* Kalan yağ eksiye düşerse kutu kırmızı: hedef tutarsız */
 .macros .eksi b,.macros .eksi small{color:var(--bad)}
 .macros small.alt{font-size:var(--t-xs);line-height:var(--lh-xs);color:var(--mute);opacity:.8;margin-top:1px;line-height:1.25}
@@ -726,6 +735,10 @@ table.t tr.on>td{background:var(--pri-soft);color:var(--ink);font-weight:650}
 
 /* Yalnızca ekran okuyucu için: görünmez ama okunur. clip yerine 1px kutu
    kullanılır; display:none olsa aria-live duyurusu hiç yapılmazdı. */
+/* Klavye odağı her etkileşimli öğede görünür. Taşmayı kesen kapsayıcılarda
+   (sekme şeridi, liste, çip şeridi, açılır bölüm) halka içeri alınır. */
+:where(a,button,summary,[tabindex]):focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.tabs a:focus-visible,.list .li:focus-visible,details.acc>summary:focus-visible,.chips .chip:focus-visible{outline-offset:-3px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
   clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 

@@ -584,7 +584,23 @@ function ornekDurum(tema) {
       window.IntersectionObserver = Asil; DA.render(false); }
     /* çubuğa dokununca odak sonuç kartına geçer (ekran okuyucu sonucu okusun) */
     DA.actions.sonucaGit();
-    o.sonucOdak = (document.activeElement || {}).id;
+    /* Odak bölgeye verilince VoiceOver yalnız "Hesap sonucu, bölge" okuyordu:
+       vurgulu sonuç satırına verilir, değer okunur. */
+    o.sonucOdak = ((document.activeElement || {}).className || '') + '|' + /Hedef enerji/.test((document.activeElement || {}).textContent || '');
+    /* Çubuğun adı görünen metni içerir (aria-label "Sonuca git" onu eziyordu,
+       sesle denetimde "Hedef enerji'ye dokun" çalışmıyordu). */
+    const cb = cub();
+    o.cubukAd = cb ? (cb.getAttribute('aria-label') === null) + '|' + /Hedef enerji/.test(cb.textContent) + '|' + /sonuca git/.test(cb.textContent) : 'çubuk yok';
+    /* #calcOut canlı bölge değil (her tuşta yeniden okunuyordu); sonuç
+       ayrı durum bölgesinde, yazma bitince bir kez duyurulur. */
+    const duy = document.querySelector('#calcDuyuru');
+    o.duyuru = (DA.$('#calcOut').getAttribute('aria-live') || 'yok') + '|' + (duy ? duy.getAttribute('role') : 'bölge yok');
+    const kilo = document.querySelector('form[data-calc] input[name=w]');
+    if (kilo && duy) {
+      kilo.value = '71'; kilo.dispatchEvent(new Event('input', { bubbles: true }));
+      await bekle(() => /Hedef enerji/.test(duy.textContent));
+      o.duyuru += '|' + /^Hedef enerji: \d/.test(duy.textContent);
+    }
     ara.remove(); window.scrollTo(0, 0);
     /* danışan: bölüm çipleri; atlanan bölüm seçili */
     location.hash = 'danisan/c1'; DA.render(false);
@@ -657,7 +673,9 @@ function ornekDurum(tema) {
   uiEkle('Danışan: seçili bölüm çipi aria-current taşıyor (yalnız o)', 'Ölçümler', gd.bolumAria);
   uiEkle('Danışan: yeniden çizimde seçili bölüm korunuyor', 'Ölçümler', gd.bolumYeniden);
   uiEkle('Danışan: çipe dokununca odak bölüme geçiyor', 'dPlan', gd.bolumOdak);
-  uiEkle('Hesaplayıcı: sonuç çubuğuna dokununca odak sonuç kartında', 'calcOut', gd.sonucOdak);
+  uiEkle('Hesaplayıcı: sonuç çubuğuna dokununca odak vurgulu sonuç satırında', 'res hl|true', gd.sonucOdak);
+  uiEkle('Hesaplayıcı: sonuç çubuğunun adı görünen metni içeriyor', 'true|true|true', gd.cubukAd);
+  uiEkle('Hesaplayıcı: sonuç canlı bölge değil, ayrı durum bölgesinde bir kez duyuruluyor', 'yok|status|true', gd.duyuru);
   uiEkle('Besin grubu rengi simgede', true, gd.grupRenk);
   uiEkle('Bulunamayan kayıt: boş durum ve geri düğmesi', 'Liste bulunamadı|#/liste;Menü bulunamadı|#/menu;Danışan bulunamadı|#/danisan', gd.yok);
   uiEkle('Uzun danışan adı listeyi yana taşırmıyor (375 px)', 0, gd.tasma);
@@ -666,12 +684,14 @@ function ornekDurum(tema) {
   uiEkle('Menü öğesi: sil düğmesi kcal ile aynı hizada', true, gd.hiza);
   uiEkle('Analiz: listede olmayan besin ayrı uyarı', 'true|true|true', gd.bil);
 
+  /* Sonuç ayrı durum bölgesinden duyurulur (#calcOut canlıyken her tuşta
+     yeniden okunuyordu); ayrıntı aşağıdaki erişilebilirlik testlerinde. */
   const canli = await sayfa.evaluate(() => {
     location.hash = 'hesapla/bki'; DA.render(false);
-    const c = document.querySelector('#calcOut');
+    const c = document.querySelector('#calcDuyuru');
     return c ? c.getAttribute('aria-live') : null;
   });
-  uiEkle('Hesap sonucu aria-live ile duyuruluyor', 'polite', canli);
+  uiEkle('Hesap sonucu durum bölgesinden (aria-live) duyuruluyor', 'polite', canli);
 
   /* Escape sayfayı kapatır, odak açan öğeye döner */
   await sayfa.goto(B + '#/danisan', { waitUntil: 'networkidle' });
@@ -928,7 +948,7 @@ function ornekDurum(tema) {
 
   /* Koyu tema iki blokta yazılı (sistem ayarı ve elle seçim). Biri
      değişip öteki unutulursa sistemi koyu olan kullanıcı başka renk görür. */
-  const TOKENLAR = ['--bg', '--bg-2', '--card', '--card-2', '--card-opak', '--ink', '--ink-2', '--mute', '--line', '--line-2',
+  const TOKENLAR = ['--bg', '--bg-2', '--card', '--card-2', '--card-opak', '--ink', '--ink-2', '--mute', '--line', '--line-2', '--alan-kenar',
     '--pri', '--pri-2', '--pri-ink', '--pri-soft', '--pri-line', '--acc', '--acc-soft', '--ok', '--ok-bg', '--warn', '--warn-bg',
     '--bad', '--bad-bg', '--info', '--info-bg', '--grad-a', '--grad-b', '--hero-a', '--hero-b', '--hero-c', '--hero-kenar',
     '--hero-ink', '--hero-ink-2', '--hero-mute', '--hero-yuzey', '--hero-cizgi', '--hero-iz', '--hero-vurgu', '--hero-gun', '--doku',
@@ -1393,6 +1413,115 @@ function ornekDurum(tema) {
     const r = (a ? a.value : 'odak yok') + '|' + st.outlineStyle + '|' + st.outlineWidth;
     DA.setYazi('normal'); DA.render(false); return r;
   }));
+  /* ---- erişilebilirlik denetimi (a11y-architect ajanı bulguları) ---- */
+  const ea = await sayfa.evaluate(async () => {
+    const o = {}, bekle = async (f) => { for (let i = 0; i < 150 && !f(); i++) await new Promise((r) => setTimeout(r, 20)); return f(); };
+    /* toast ekran okuyucuya gidiyor: kalıcı durum bölgesi, gizli değil */
+    const d = document.querySelector('#duyuru');
+    DA.toast('Kaydedildi');
+    o.toast = d ? d.getAttribute('role') + '|' + d.getAttribute('aria-live') + '|' + !d.hidden + '|' + await bekle(() => d.textContent === 'Kaydedildi') : 'bölge yok';
+    /* geri al: süre 12 sn, odak gelince sayaç durur */
+    const asilST = window.setTimeout, asilCT = window.clearTimeout; let sure = 0; const temizlenen = [];
+    window.setTimeout = (f, ms) => { if (ms > 1000) sure = ms; return asilST(f, ms); };
+    window.clearTimeout = (id) => { temizlenen.push(id); return asilCT(id); };
+    DA.silGeriAl('Ölçüm silindi', () => {});
+    window.setTimeout = asilST;
+    const nT = temizlenen.length;
+    DA.$('#toast').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    window.clearTimeout = asilCT;
+    o.geriAl = sure + '|' + (temizlenen.length > nT) + '|' + await bekle(() => /Ölçüm silindi/.test(d ? d.textContent : ''));
+    DA.$('#toast').hidden = true;
+    /* geçerli sekme aria-current=page (yalnız biri) */
+    location.hash = 'hesapla'; DA.render(false);
+    const ak = document.querySelectorAll('#tabs a[aria-current=page]');
+    o.sekme = ak.length + '|' + (ak[0] ? ak[0].dataset.tab : '');
+    /* sayfa diyaloğu başlığıyla adlı */
+    const dlg = document.querySelector('#sheet [role=dialog]');
+    o.sheet = dlg ? dlg.getAttribute('aria-labelledby') : 'yok';
+    /* bölüm başlıkları başlık rolünde (VoiceOver başlık rotoru boştu) */
+    location.hash = 'danisan/c1'; DA.render(false);
+    const sx = Array.from(document.querySelectorAll('#app .sect'));
+    o.baslik = sx.length > 3 && sx.every((x) => x.getAttribute('role') === 'heading' && /^[23]$/.test(x.getAttribute('aria-level') || ''));
+    /* "Plan" çipi "Müdahale" başlığına gidiyordu: ad aynı olsun */
+    o.cipAd = Array.from(document.querySelectorAll('#bolumGez .chip')).map((c) => c.textContent).join(',');
+    /* sonuç satırı ikincil metni ve yer tutucu soluk opaklıkla AA altına düşüyordu */
+    location.hash = 'hesapla/bki'; DA.render(false);
+    const f = document.querySelector('form[data-calc]');
+    const alan = (k) => f && f.querySelector('input[name=' + k + ']');
+    if (alan('h') && alan('w')) { alan('h').value = '170'; alan('w').value = '70'; alan('w').dispatchEvent(new Event('input', { bubbles: true })); }
+    const hl = document.querySelector('#calcOut .res.hl'), op = (el) => (el ? getComputedStyle(el).opacity : 'yok');
+    /* BKİ satırında alt metin yok: kuralın kendisi ölçülür */
+    if (hl && !hl.querySelector('.sub')) { const sb = document.createElement('span'); sb.className = 'sub'; sb.textContent = 'x'; hl.appendChild(sb); }
+    const ilkGirdi = document.querySelector('form[data-calc] input[type=text]');
+    o.opak = [op(hl && hl.querySelector('.l')), op(hl && hl.querySelector('.sub')), ilkGirdi ? getComputedStyle(ilkGirdi, '::placeholder').opacity : 'yok'].join('|');
+    /* cinsiyet seçicisi adlı radyo grubu */
+    await DA.need(['pal']);
+    location.hash = 'hesapla/enerji'; DA.render(false);
+    const g = document.querySelector('form[data-calc] [role=radiogroup]');
+    o.cins = g ? (document.getElementById(g.getAttribute('aria-labelledby')) || {}).textContent : 'grup yok: ' + DA.$('#app').textContent.slice(0, 80);
+    /* seg seçenekleri en az 44 px; radyo seçeneğin tamamını kaplar (VoiceOver dokunma noktası) */
+    location.hash = 'daha'; DA.render(false);
+    const sl = Array.from(document.querySelectorAll('#yaziSec label'));
+    o.seg = (sl.length > 0 && sl.every((l) => l.getBoundingClientRect().height >= 44)) + '|' + (sl.length > 0 && sl.every((l) => {
+      const a = l.getBoundingClientRect(), b = l.querySelector('input').getBoundingClientRect();
+      return Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1; }));
+    /* girdi kenarı arka planına karşı en az 3:1 (WCAG 1.4.11), iki temada */
+    const rgba = (c) => { const m = (c.match(/[\d.]+/g) || [0, 0, 0]).map(Number); return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 }; };
+    const ust = (u, a) => ({ r: u.r * u.a + a.r * (1 - u.a), g: u.g * u.a + a.g * (1 - u.a), b: u.b * u.a + a.b * (1 - u.a), a: 1 });
+    const lum = (c) => [c.r, c.g, c.b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); })
+      .reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const oran = (x, y) => { const a = lum(x), b = lum(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+    const kenar = () => {
+      const kart = document.querySelector('#app .card'), i = document.createElement('input'); i.type = 'text'; kart.appendChild(i);
+      const zemin = rgba(getComputedStyle(document.body).backgroundColor);
+      const arka = ust(rgba(getComputedStyle(i).backgroundColor), ust(rgba(getComputedStyle(kart).backgroundColor), zemin));
+      const k = ust(rgba(getComputedStyle(i).borderTopColor), arka); i.remove();
+      return oran(k, arka) >= 3;
+    };
+    const tema = DA.theme(); DA.setTheme('light'); const ac = kenar(); DA.setTheme('dark'); const ko = kenar(); DA.setTheme(tema);
+    o.kenar = ac + '|' + ko;
+    return o;
+  });
+  uiEkle('Erişilebilirlik: toast kalıcı durum bölgesinden duyuruluyor', 'status|polite|true|true', ea.toast);
+  uiEkle('Erişilebilirlik: geri al 12 sn, odak gelince sayaç duruyor, duyuruluyor', '12000|true|true', ea.geriAl);
+  uiEkle('Erişilebilirlik: geçerli sekme aria-current=page', '1|hesapla', ea.sekme);
+  uiEkle('Erişilebilirlik: sayfa diyaloğu başlığıyla adlı', 'sheetTitle', ea.sheet);
+  uiEkle('Erişilebilirlik: bölüm başlıkları başlık rolünde', true, ea.baslik);
+  uiEkle('Danışan: bölüm çipi adları başlıklarla aynı', 'Özet,Ölçümler,Değerlendirme,Tanı,Müdahale,İzlem', ea.cipAd);
+  uiEkle('Erişilebilirlik: sonuç satırı ve yer tutucu tam opak (kontrast)', '1|1|1', ea.opak);
+  uiEkle('Erişilebilirlik: cinsiyet seçicisi adlı radyo grubu', 'Cinsiyet', ea.cins);
+  uiEkle('Erişilebilirlik: seçici seçenekleri 44 px, radyo seçeneği kaplıyor', 'true|true', ea.seg);
+  uiEkle('Erişilebilirlik: girdi kenarı arka plana karşı en az 3:1 (açık|koyu)', 'true|true', ea.kenar);
+  /* klavye odağı her etkileşimli öğede görünür: 2 px halka */
+  /* Tab'ın ilk durağı ekranın o anki durumuna bağlıydı (yükte değişiyordu):
+     son etkileşim klavye olunca belirli bir düğmeye odak verilir. */
+  await sayfa.evaluate(() => { location.hash = 'ana'; DA.render(false); });
+  await sayfa.keyboard.press('Shift');
+  uiEkle('Erişilebilirlik: klavye odağı görünür (genel :focus-visible)', 'A|solid|2px', await sayfa.evaluate(() => {
+    const a = document.querySelector('#tabs a'); if (!a) return 'sekme yok'; a.focus();
+    const st = getComputedStyle(document.activeElement); return document.activeElement.tagName + '|' + st.outlineStyle + '|' + st.outlineWidth; }));
+  /* onay kutusu çipi (Klinik durum): kutu görünmez, odak halkası çipte */
+  /* Sayfa açılınca kendi ilk alanına odaklanıyor (60 ms sonra): yükte bu,
+     kutuya verilen odağı alıp tuşları ad alanına yazdırıyordu. Önce o beklenir. */
+  /* Önceki adımların bekleyen hashchange olayları sonradan gelip açık sayfayı
+     kapatıyordu (yükte "çip yok"). Olaylar sırayla gelir: kendi adres
+     değişikliğimizin olayı geldiyse öncekiler de gelmiştir. */
+  await sayfa.evaluate(() => new Promise((ok) => {
+    addEventListener('hashchange', () => setTimeout(ok, 0), { once: true });
+    location.hash = location.hash === '#/danisan' ? 'danisan/c1' : 'danisan';
+  }));
+  await sayfa.evaluate(() => { DA.closeSheet(); DA.actions.clientNew(); });
+  await sayfa.waitForFunction(() => document.activeElement && document.activeElement.closest('#sheet'), null, { timeout: 5000 }).catch(() => {});
+  /* Boşluk tuşuyla kutuyu açıp kapatmak yükte odağı kaçırıyordu: son
+     etkileşim klavye olsun (:focus-visible), odak kutuya programla verilir. */
+  await sayfa.keyboard.press('Shift');
+  uiEkle('Erişilebilirlik: onay kutusu çipinde klavye odağı görünür', 'solid|2px', await sayfa.evaluate(() => {
+    const k = document.querySelector('#sheet .chip.tag input'); if (!k) { DA.closeSheet(); return 'çip yok'; }
+    k.focus();
+    const c = k.closest('.chip.tag'), st = getComputedStyle(c);
+    const r = st.outlineStyle + '|' + st.outlineWidth; DA.closeSheet(); return r; }));
+  uiEkle('Erişilebilirlik: "Yeni sürüm hazır" çubuğu duyuruluyor', 'status', await sayfa.evaluate(() => {
+    DA.showUpdate(); const u = document.getElementById('updBar'); const r = u ? u.getAttribute('role') : 'çubuk yok'; if (u) u.remove(); return r; }));
   uiEkle('Yazı boyutu: sekme etiketi 11 px, tek satır (Çok büyük)', '5|true|true', yz.sekme);
   uiEkle('Yazı boyutu: yarım alanlar Çok büyükte alt alta, Normalde yan yana (375 px)', 'alt alta|yan yana', yz.izgaraBuyuk + '|' + yz.izgaraNormal);
   uiEkle('Kayıt denetimi: geçersiz yazı boyutu atılır', 'yok|buyuk', await sayfa.evaluate(() =>

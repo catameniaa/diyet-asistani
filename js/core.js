@@ -555,9 +555,20 @@
 
   /* ---- arayüz: toast / sheet ---- */
   let toastT;
+  /* Ekran okuyucu duyurusu: önce boşaltılır, kısa süre sonra yazılır; aynı
+     ileti art arda gelince de okunur. Toast'ın kendisi canlı bölge değildi
+     (gizli öğede oluşan canlı bölge güvenilmez): "Kaydedilemedi" gibi
+     iletiler ve form hataları VoiceOver'a hiç gitmiyordu. */
+  let duyuruT;
+  DA.duyur = (m) => {
+    const d = DA.$('#duyuru'); if (!d) return;
+    d.textContent = ''; clearTimeout(duyuruT);
+    duyuruT = setTimeout(() => { d.textContent = m; }, 60);
+  };
   DA.toast = (msg) => {
     const t = DA.$('#toast'); t.textContent = msg; t.hidden = false;
     t.removeAttribute('role');
+    DA.duyur(msg);
     clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600);
   };
 
@@ -574,10 +585,25 @@
       '<button class="gbtn" data-act="geriAl">Geri al</button>';
     DA.$('.gmsg', t).textContent = mesaj;
     t.hidden = false;
-    t.setAttribute('role', 'status');
-    clearTimeout(toastT);
-    toastT = setTimeout(() => { t.hidden = true; _geriAl = null; }, sure || 6000);
+    t.removeAttribute('role');
+    DA.duyur(mesaj + '. Geri alınabilir.');
+    /* 6 sn klavye, anahtar denetimi ya da VoiceOver ile "Geri al"a ulaşmaya
+       yetmiyordu (sağlık verisi siliniyor): 12 sn; odak ya da imleç
+       üstündeyken sayaç durur, ayrılınca yeniden başlar. */
+    _geriSure = sure || 12000;
+    geriSayac();
+    if (!_geriDinle) {
+      _geriDinle = true;
+      const dur = () => { if (_geriAl) clearTimeout(toastT); }, devam = () => { if (_geriAl) geriSayac(); };
+      t.addEventListener('focusin', dur); t.addEventListener('mouseenter', dur);
+      t.addEventListener('focusout', devam); t.addEventListener('mouseleave', devam);
+    }
   };
+  let _geriSure = 12000, _geriDinle = false;
+  function geriSayac() {
+    const t = DA.$('#toast');
+    clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; _geriAl = null; }, _geriSure);
+  }
   /* Sayfa (sheet) açıkken odak içeride kalmalı, Escape kapatmalı ve kapanınca
      odak onu açan öğeye dönmeli. Aksi hâlde klavyeyle kullanan biri sayfanın
      arkasındaki ekranda kaybolur. */
@@ -707,7 +733,13 @@
     const back = DA.$('#backBtn');
     back.hidden = !out.back;
     back.dataset.to = out.back || '';
-    DA.$$('#tabs a').forEach((a) => a.classList.toggle('on', a.dataset.tab === (out.tab || root)));
+    /* Geçerli sekme aria-current taşır: yalnız renk ve çizgiyle belliydi,
+       VoiceOver hangi sekmede olunduğunu söyleyemiyordu. */
+    DA.$$('#tabs a').forEach((a) => {
+      const on = a.dataset.tab === (out.tab || root);
+      a.classList.toggle('on', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
     /* Üst çubuk sade: ayarlar yalnız beş ana sekmede, arama ana sekmelerde
        ve tek düzeyli listelerde. Alt ekranlarda geri + başlık + (varsa)
        favori kalır; önceden üç simge başlığı "Enerji ihtiyacı & …" diye
@@ -736,6 +768,9 @@
        işlem düğmesi gizlenir, ikisi üst üste binmesin. */
     const hz = DA.$('#hizliBtn');
     if (hz) hz.hidden = !!app.querySelector('.fab') || root === 'yazdir';
+    /* Bölüm başlıkları (.sect) görsel olarak başlık ama div: VoiceOver
+       başlık rotoru boştu, uzun danışan dosyasında asıl gezinti yolu bu. */
+    app.querySelectorAll('.sect').forEach((x) => { x.setAttribute('role', 'heading'); x.setAttribute('aria-level', x.closest('.card') ? '3' : '2'); });
     if (out.mount) out.mount(app);
     if (parts.length > 1 && out.title && !out.noRecent) {
       const h = '#/' + parts.map(encodeURIComponent).join('/'), r = DA.recents();
@@ -820,6 +855,7 @@
     if (document.getElementById('updBar')) return;
     const d = document.createElement('div');
     d.id = 'updBar'; d.className = 'updbar';
+    d.setAttribute('role', 'status');   /* belirince duyurulsun */
     d.innerHTML = '<span>Yeni sürüm hazır</span><button class="btn sm" data-act="doUpdate">Yenile</button>' +
       '<button class="iconbtn" data-act="hideUpdate" aria-label="Kapat">\u2715</button>';
     document.body.appendChild(d);

@@ -197,7 +197,7 @@
 
   function fieldHtml(f, val) {
     const v = val == null ? '' : val;
-    if (f.t === 'sex') return '<div class="fld"><span>Cinsiyet</span><div class="seg"><label><input type="radio" name="sex" value="K" data-live="calc"' + (v === 'K' ? ' checked' : '') + '><span>Kadın</span></label><label><input type="radio" name="sex" value="E" data-live="calc"' + (v !== 'K' ? ' checked' : '') + '><span>Erkek</span></label></div></div>';
+    if (f.t === 'sex') return '<div class="fld" role="radiogroup" aria-labelledby="cinsEt"><span id="cinsEt">Cinsiyet</span><div class="seg"><label><input type="radio" name="sex" value="K" data-live="calc"' + (v === 'K' ? ' checked' : '') + '><span>Kadın</span></label><label><input type="radio" name="sex" value="E" data-live="calc"' + (v !== 'K' ? ' checked' : '') + '><span>Erkek</span></label></div></div>';
     if (f.t === 'sel') return '<label class="fld"><span>' + esc(f.l) + '</span><select name="' + f.k + '" data-live="calc">' + (typeof f.o === 'function' ? f.o() : f.o).map((o) => '<option value="' + o[0] + '"' + (String(v || f.def) === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
     return '<label class="fld"><span>' + esc(f.l) + '</span><input type="text" inputmode="decimal" autocomplete="off" name="' + f.k + '" placeholder="' + esc(f.ph) + '" value="' + esc(v) + '" data-live="calc"></label>';
   }
@@ -234,7 +234,10 @@
     if (!out || !cubuk) return;
     const hl = out.querySelector('.res.hl');
     cubuk.hidden = !hl || cubuk.dataset.gorunur === '1';
-    if (hl) cubuk.innerHTML = '<span class="l">' + esc(hl.querySelector('.l').textContent) + '</span><span class="v">' + hl.querySelector('.v').innerHTML + '</span>';
+    /* Ad görünen metinden gelir: aria-label "Sonuca git" görünen sonucu
+       eziyordu, sesle denetim ("Hedef enerji'ye dokun") çalışmıyordu. */
+    if (hl) cubuk.innerHTML = '<span class="l">' + esc(hl.querySelector('.l').textContent) + '</span><span class="v">' + hl.querySelector('.v').innerHTML + '</span>' +
+      '<span class="sr-only"> — sonuca git</span>';
   }
   function gozcuKur() {
     if (_gozcu) { _gozcu.disconnect(); _gozcu = null; }
@@ -253,8 +256,11 @@
     const o = DA.$('#calcOut');
     if (!o) return;
     o.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    o.setAttribute('tabindex', '-1');
-    try { o.focus({ preventScroll: true }); } catch (e) { /* yok say */ }
+    /* Odak vurgulu sonuç satırına: bölgeye verilince VoiceOver yalnız
+       "Hesap sonucu, bölge" okuyor, değeri okumuyordu. */
+    const hedef = o.querySelector('.res.hl') || o;
+    hedef.setAttribute('tabindex', '-1');
+    try { hedef.focus({ preventScroll: true }); } catch (e) { /* yok say */ }
   };
 
   function readValues(form, c) {
@@ -329,7 +335,20 @@
     DA.save();
     DA.$('#calcOut').innerHTML = resultHtml(c, v);
     sonucCubugu();
+    sonucDuyur();
   };
+  /* #calcOut canlı bölgeyken her tuş vuruşunda yeniden okunuyordu ("1",
+     "17", "175"…). Sonuç yazma bitince (800 ms) ayrı durum bölgesinden bir
+     kez duyurulur; yalnız vurgulu satır. */
+  let _duyuruT;
+  function sonucDuyur() {
+    clearTimeout(_duyuruT);
+    _duyuruT = setTimeout(() => {
+      const d = DA.$('#calcDuyuru'), hl = DA.$('#calcOut .res.hl');
+      if (!d) return;
+      d.textContent = hl ? hl.querySelector('.l').textContent + ': ' + hl.querySelector('.v').textContent.replace(/\s+/g, ' ').trim() : '';
+    }, 800);
+  }
   DA.actions.saveToClient = () => {
     if (!curClient || !lastRes) return DA.toast('Önce değerleri gir');
     DA.saveCalcToClient(curClient, lastRes);
@@ -428,9 +447,9 @@
     return {
       title: c.title, tab: DA.calcSection(c.id), back: q.get('c') ? 'danisan/' + q.get('c') : DA.calcSection(c.id),
       ico: c.ico, fav: { h: '#/hesapla/' + c.id, t: c.title, ico: c.ico },
-      html: clientLine + '<form class="card" data-calc="' + c.id + '" onsubmit="return false">' + alanlarHtml(c.fields, pf) + '</form><div class="card" id="calcOut" role="region" aria-live="polite" aria-label="Hesap sonucu"></div>' +
+      html: clientLine + '<form class="card" data-calc="' + c.id + '" onsubmit="return false">' + alanlarHtml(c.fields, pf) + '</form><div class="card" id="calcOut" role="region" aria-label="Hesap sonucu"></div><div class="sr-only" id="calcDuyuru" role="status" aria-live="polite" aria-atomic="true"></div>' +
         (typeof c.help === 'function' ? c.help() : (c.help || '')) +
-        '<button class="sonuc-cubuk" id="sonucCubuk" data-act="sonucaGit" data-gorunur="1" aria-label="Sonuca git" hidden></button>',
+        '<button class="sonuc-cubuk" id="sonucCubuk" data-act="sonucaGit" data-gorunur="1" hidden></button>',
       mount(app) { const form = DA.$('form[data-calc]', app); DA.$('#calcOut').innerHTML = resultHtml(c, readValues(form, c)); gozcuKur(); sonucCubugu(); }
     };
   };
