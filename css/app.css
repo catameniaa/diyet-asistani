@@ -776,7 +776,10 @@ table.t tr.on>td{background:var(--pri-soft);color:var(--ink);font-weight:650}
 .printdoc .mh td{background:#e6e6e6;font-weight:700;border-top:1px solid #999;border-bottom:1px solid #999}
 .printdoc .ft{font-size:8pt;color:#555;margin-top:16px;border-top:1px solid #999;padding-top:6px}
 /* Antet bakırı koyu tutuldu: gri tonlu yazıcıda da siyaha yakın basılır. */
-.printdoc .antet{border-bottom:2px solid #a3400e;padding-bottom:8px;margin-bottom:14px}
+.printdoc .antet{border-bottom:2px solid #a3400e;padding-bottom:8px;margin-bottom:14px;display:flex;align-items:center;gap:8pt}
+/* İşaret iki satırlık yazı (ad + iletişim) boyunda; tek satırda da ortalı. */
+.printdoc .antet .isaret{width:26pt;height:24pt;flex:none;color:#a3400e}
+.printdoc .antet-yazi{min-width:0}
 .printdoc .antet .ad{font-size:12pt;font-weight:700;color:#a3400e}
 .printdoc .antet .il{font-size:9pt;color:#555;margin-top:2px}
 .printdoc ul{margin:4px 0 0;padding-left:18px}

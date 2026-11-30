@@ -42,9 +42,14 @@ kopyalar, eşitler ve Xcode'u açar.
    kimlikle değiştir. Sonra `npx cap sync ios` çalıştır.
 2. **Signing & Capabilities:** takımını seç.
    - Push Notifications yetkisi GEREKMEZ, çünkü bildirimler yereldir.
-3. **Uygulama simgesi:** App Store için 1024×1024 px simge ister.
-   `../icons` en çok 512 px. 1024 px'lik bir sürüm üretip
-   `ios/App/App/Assets.xcassets/AppIcon` içine koy.
+3. **Uygulama simgesi ve açılış görseli:** `npm run hazirla` bunları
+   kendisi yerleştirir (`ios/` varsa). Kaynaklar:
+   - `../icons/icon-1024.png`: köşesiz, saydamsız (App Store şartı). iOS
+     köşeyi kendisi yuvarlar.
+   - `../icons/acilis-2732.png`: koyu zemin, ortada simge. Capacitor
+     şablonunun kendi logolu açılışının yerine geçer.
+   Simgeler `python3 ../tools/simge_uret.py` ile üretilir (Pillow gerekir).
+   Xcode AppIcon'da birden çok boy isterse "Single Size" seç.
 4. **Info.plist:** ek izin anahtarı gerekmiyor.
    - Bildirim izni ilk kullanımda sistem tarafından sorulur. Uygulama bunu
      Ayarlar'da "Takip hatırlatması" açılınca ister.
@@ -83,3 +88,5 @@ Bu ortamda npm ve Xcode yok, bu yüzden kabuk derlenmedi. Köprü sahte eklentil
 - [ ] Çentik ve ana ekran çubuğu çevresinde içerik kesilmiyor mu? Yan
       çevirince de kesilmemeli.
 - [ ] Sayfa kenarda esnemiyor mu? Uzun basınca metin seçimi çıkmıyor mu?
+- [ ] Ana ekranda yeni simge (kâse + fide) görünüyor mu? Açılışta Capacitor
+      logosu değil, koyu zeminde simge mi çıkıyor?

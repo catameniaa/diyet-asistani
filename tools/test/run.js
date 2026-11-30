@@ -573,6 +573,15 @@ function ornekDurum(tema) {
       return gorunurken != null;
     });
     o.cubuk = gizliyken + '|' + gorunurken;
+    /* Gözcü meşgulken değişimleri tek çağrıda veriyor; ilk kayda bakan kod
+       çubuğu gizli bırakıyordu (test yükte bu yüzden kırılıyordu). Toplu
+       çağrı sahte gözcüyle doğrudan verilir: son kayıt geçerli olmalı. */
+    { const Asil = window.IntersectionObserver; let geri = null;
+      window.IntersectionObserver = function (cb) { geri = cb; this.observe = () => {}; this.disconnect = () => {}; };
+      DA.render(false);
+      if (geri) geri([{ isIntersecting: true }, { isIntersecting: false }]);
+      o.topluKayit = cub() ? cub().dataset.gorunur + '|' + cub().hidden : 'çubuk yok';
+      window.IntersectionObserver = Asil; DA.render(false); }
     ara.remove(); window.scrollTo(0, 0);
     /* danışan: bölüm çipleri; atlanan bölüm seçili */
     location.hash = 'danisan/c1'; DA.render(false);
@@ -632,6 +641,7 @@ function ornekDurum(tema) {
   uiEkle('Menü: önce öğünler, sonra değerlendirme', true, gd.menuSira);
   uiEkle('Hesaplayıcı: yaş, boy, kilo yan yana', 'age,h,w', gd.izgara);
   uiEkle('Hesaplayıcı: sonuç kartı görünmezken alt çubukta', 'true|Hedef enerji|true', gd.cubuk);
+  uiEkle('Hesaplayıcı: toplu gözcü kaydında son durum geçerli', '0|false', gd.topluKayit);
   uiEkle('Danışan: bölüm çipleri, atlanan bölüm seçili', '6|Ölçümler', gd.bolum);
   uiEkle('Besin grubu rengi simgede', true, gd.grupRenk);
   uiEkle('Bulunamayan kayıt: boş durum ve geri düğmesi', 'Liste bulunamadı|#/liste;Menü bulunamadı|#/menu;Danışan bulunamadı|#/danisan', gd.yok);
@@ -1106,6 +1116,41 @@ function ornekDurum(tema) {
     catch (e) { ret = e.status + '|' + /js\/unutulan\.js/.test(String(e.stderr)) + '|' + fs.existsSync(path.join(gec, 'kabuk', 'www')); }
     fs.rmSync(gec, { recursive: true, force: true });
     uiEkle('Kabuk: ASSETS’te olmayan betik kopyayı durduruyor', '1|true|false', ret);
+    /* simge ve açılış görseli iOS projesine: adlar Contents.json'dan okunur,
+       1024 dışındaki simge boyuna dokunulmaz (küçültecek araç yok), uyarılır */
+    const g2 = fs.mkdtempSync(path.join(os.tmpdir(), 'kabuk-'));
+    const koy = (p, v) => { fs.mkdirSync(path.dirname(path.join(g2, p)), { recursive: true }); fs.writeFileSync(path.join(g2, p), v); };
+    koy('kabuk/hazirla.mjs', fs.readFileSync(path.join(KOK, 'kabuk', 'hazirla.mjs')));
+    koy('sw.js', "const ASSETS = [\n  './', 'index.html'\n];");
+    koy('index.html', '<p>');
+    koy('icons/icon-1024.png', 'SIMGE'); koy('icons/acilis-2732.png', 'ACILIS');
+    const xc = 'kabuk/ios/App/App/Assets.xcassets/';
+    koy(xc + 'AppIcon.appiconset/Contents.json', JSON.stringify({ images: [
+      { filename: 'AppIcon-512@2x.png', idiom: 'universal', size: '1024x1024' }, { filename: 'eski-60.png', size: '60x60' }, { idiom: 'iphone', size: '20x20' }] }));
+    koy(xc + 'Splash.imageset/Contents.json', JSON.stringify({ images: [
+      { filename: 'splash-2732x2732.png', scale: '1x' }, { filename: 'splash-2732x2732-1.png', scale: '2x' }, { filename: 'splash-2732x2732-2.png', scale: '3x' }] }));
+    const sp = require('child_process').spawnSync('node', [path.join(g2, 'kabuk', 'hazirla.mjs')], { encoding: 'utf8' });
+    const oku = (p) => { try { return fs.readFileSync(path.join(g2, xc, p), 'utf8'); } catch (e) { return 'yok'; } };
+    const yerles = [sp.status, /1 simge, 3 açılış/.test(sp.stdout), /eski-60\.png/.test(sp.stderr),
+      oku('AppIcon.appiconset/AppIcon-512@2x.png'), oku('AppIcon.appiconset/eski-60.png'),
+      ['', '-1', '-2'].map((s) => oku('Splash.imageset/splash-2732x2732' + s + '.png')).join(',')].join('|');
+    fs.rmSync(g2, { recursive: true, force: true });
+    uiEkle('Kabuk: simge ve açılış görseli iOS projesine yerleşiyor', '0|true|true|SIMGE|yok|ACILIS,ACILIS,ACILIS', yerles);
+  }
+  /* Simgeler: manifestteki boylar dosyalarla aynı; App Store simgesi 1024 px
+     ve saydamsız (PNG renk türü 2 = RGB; 6 = RGBA reddedilir) */
+  {
+    const png = (p) => { const b = fs.readFileSync(path.join(KOK, p)); return [b.readUInt32BE(16), b.readUInt32BE(20), b[25]]; };
+    const man = JSON.parse(fs.readFileSync(path.join(KOK, 'manifest.webmanifest'), 'utf8'));
+    uiEkle('Simgeler: manifest boyları dosyalarla aynı', man.icons.map((i) => i.sizes).join(','),
+      man.icons.map((i) => png(i.src).slice(0, 2).join('x')).join(','));
+    uiEkle('App Store simgesi 1024 px saydamsız; açılış 2732 px; ana ekran 180 px',
+      '1024|1024|2;2732|2732|2;180|180|2', ['icons/icon-1024.png', 'icons/acilis-2732.png', 'icons/apple-touch-icon.png'].map((p) => png(p).join('|')).join(';'));
+    /* işaret: core.js'teki yollar tools/simge_uret.py'nin yazdığı icons/isaret.svg ile aynı */
+    const svg = fs.readFileSync(path.join(KOK, 'icons', 'isaret.svg'), 'utf8');
+    uiEkle('İşaret: uygulamadaki yollar simge üretecinin çıktısıyla aynı',
+      [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]).join(';') + '|' + (/viewBox="([^"]+)"/.exec(svg) || [])[1],
+      await sayfa.evaluate(() => DA.ISARET.join(';') + '|' + (/viewBox="([^"]+)"/.exec(DA.isaret()) || [])[1]));
   }
 
   /* uygulama hissi: metin seçimi kapalı (girdi açık), sayfa esnemesi yok */
@@ -1315,7 +1360,13 @@ function ornekDurum(tema) {
     if (!d) return { yok: true };
     const tab = d.querySelector('table');
     const ft = d.querySelector('.ft');
+    /* antette işaret: yazının solunda, 26×24 pt (35×32 px), ad rengiyle */
+    const is = d.querySelector('.antet svg.isaret'), adEl = d.querySelector('.antet .ad');
+    const isaret = is && adEl ? [Math.round(is.getBoundingClientRect().width), Math.round(is.getBoundingClientRect().height),
+      getComputedStyle(is).color === getComputedStyle(adEl).color, is.getBoundingClientRect().right <= adEl.getBoundingClientRect().left,
+      is.querySelectorAll('path').length].join('|') : 'işaret yok';
     return {
+      isaret,
       antet: !!d.querySelector('.antet'),
       /* Hazırlayanın adı antette ve dipnotta var; gövdede üçüncü kez tekrar etmesin */
       adTekrari: (d.textContent.match(new RegExp(DA.dyt().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length,
@@ -1334,6 +1385,7 @@ function ornekDurum(tema) {
   });
   kosulUi('Yazdırma belgesi çiziliyor', !bas.yok, JSON.stringify(bas));
   uiEkle('Çıktıda antet var', true, bas.antet);
+  uiEkle('Antette işaret: yazının solunda, 26×24 pt, ad rengiyle', '35|32|true|true|5', bas.isaret);
   uiEkle('Hazırlayan adı çıktıda iki kez geçiyor (antet + dipnot)', 2, bas.adTekrari);
   uiEkle('Çıktıda belge başlığı var', 1, bas.h2);
   /* Kilo seyri, BKİ seyri, Kayıtlı hesaplar, Notlar — dördü de h3 olmalı */

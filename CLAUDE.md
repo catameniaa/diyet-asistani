@@ -210,6 +210,9 @@ da formül, gerçek bir insanın planına giriyor.
   (`--selftest` ile fixture üzerinde çalışır; **çekme işlemi kullanıcının
   kendi makinesinde koşmalı**, bu ortamın çıkış vekili o alan adlarını
   engelliyor)
+- `tools/simge_uret.py` — simgeler (192/512/maskeli/180/1024), iOS açılış
+  görseli ve `icons/isaret.svg` (Pillow). İşaret değişirse `DA.ISARET`
+  (`js/core.js`) da güncellenir; test ikisini karşılaştırır.
 - `sablonlar/` — iPhone Numbers şablonları
 
 ---

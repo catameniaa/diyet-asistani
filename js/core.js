@@ -262,12 +262,25 @@
   DA.APP = 'Diyet Asistanı';
   DA.dyt = () => (state.profile.dyt || '').trim() || 'Dyt. Can Bayramoğlu';
 
+  /* Uygulama işareti: kâse + fide. Yollar tools/simge_uret.py'nin
+     icons/isaret.svg'ye yazdıklarıyla aynı (simgeler de aynı sayılardan
+     çiziliyor); test ikisini karşılaştırır, işaret değişirse betik yeniden
+     çalıştırılıp buraya kopyalanır. Renk currentColor: antette antet rengini
+     alır, gri tonlu yazıcıda tek ton basılır. */
+  DA.ISARET = ['M21 51A29 29 0 0 0 79 51Z', 'M18.68 48.8H81.32V51H18.68Z', 'M49.2 42H50.8V49H49.2Z',
+    'M50 42A17.27 17.27 -50 0 0 67.36 21.32A17.27 14.16 -50 0 0 50 42Z',
+    'M50 45A11.25 11.25 -145 0 0 35.26 34.68A11.25 9.22 -145 0 0 50 45Z'];
+  DA.isaret = () => '<svg class="isaret" viewBox="17 20 66 61" fill="currentColor" aria-hidden="true" focusable="false">' +
+    DA.ISARET.map((d) => '<path d="' + d + '"/>').join('') + '</svg>';
+
   /* ---- tema: otomatik (sistem) / açık / koyu ---- */
-  /* Yazdırma çıktılarının başındaki antet: ad-unvan ve iletişim satırı */
+  /* Yazdırma çıktılarının başındaki antet: işaret, ad-unvan ve iletişim
+     satırı. Yalnız yazıdan oluşan antet her çıktıda aynı düz satırdı;
+     işaret kâğıda kimlik veriyor (uygulama adı dipnotta zaten yazıyor). */
   DA.antet = () => {
     const p = state.profile || {};
-    return '<div class="antet"><div class="ad">' + DA.esc(DA.dyt()) + '</div>' +
-      (p.iletisim ? '<div class="il">' + DA.esc(p.iletisim) + '</div>' : '') + '</div>';
+    return '<div class="antet">' + DA.isaret() + '<div class="antet-yazi"><div class="ad">' + DA.esc(DA.dyt()) + '</div>' +
+      (p.iletisim ? '<div class="il">' + DA.esc(p.iletisim) + '</div>' : '') + '</div></div>';
   };
   /* Yazdırma dipnotu: kim hazırladı, hangi tarihte, hangi uyarıyla.
      Tarih çıktıda önemli — danışanın elindeki kâğıdın hangi ölçüme ait

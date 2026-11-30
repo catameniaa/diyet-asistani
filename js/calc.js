@@ -240,7 +240,10 @@
     if (_gozcu) { _gozcu.disconnect(); _gozcu = null; }
     const out = DA.$('#calcOut'), cubuk = DA.$('#sonucCubuk');
     if (!out || !cubuk || !window.IntersectionObserver) return;
-    _gozcu = new IntersectionObserver((e) => { cubuk.dataset.gorunur = e[0].isIntersecting ? '1' : '0'; sonucCubugu(); });
+    /* Son kayıt okunur: gözcü, tarayıcı meşgulken birden çok değişimi tek
+       çağrıda veriyor (ilk "görünür" + sonraki "görünmez"); ilk kayda bakmak
+       kart ekran dışındayken çubuğu gizli bırakıyordu. */
+    _gozcu = new IntersectionObserver((e) => { cubuk.dataset.gorunur = e[e.length - 1].isIntersecting ? '1' : '0'; sonucCubugu(); });
     _gozcu.observe(out);
   }
   DA.actions.sonucaGit = () => { const o = DA.$('#calcOut'); if (o) o.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
