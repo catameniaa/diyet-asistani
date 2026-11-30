@@ -275,10 +275,11 @@
     if (!c) return { title: 'Danışan', back: 'danisan', html: DA.bulunamadi('Danışan bulunamadı', '#/danisan', 'Danışanlara dön', 'users') };
     const m = sortedMeas(c), last = m[m.length - 1], first = m[0];
     const bmi = last && last.w && c.h ? last.w / Math.pow(c.h / 100, 2) : null;
-    const wPts = m.filter((x) => x.w).map((x) => ({ t: new Date(x.d + 'T00:00').getTime(), y: x.w }));
+    /* Tarihsiz ölçüm grafikte NaN üretip çizgiyi bozuyordu: yalnız tarihli noktalar */
+    const wPts = m.filter((x) => x.w && /^\d{4}-\d{2}-\d{2}$/.test(x.d || '')).map((x) => ({ t: new Date(x.d + 'T00:00').getTime(), y: x.w }));
     const a = age(c);
     return {
-      title: c.name, tab: 'danisan', back: 'danisan',
+      title: c.name, tab: 'danisan', back: 'danisan', yerlesince: bolumIsaretle,
       html: '<div class="card"><div class="row between"><div><b style="font-size:var(--t-lg)">' + esc(c.name) + '</b><div class="muted small">' + (c.sex === 'K' ? 'Kadın' : 'Erkek') + (a ? ' · ' + a + ' yaş' : '') + (c.h ? ' · ' + fmt(c.h, 0) + ' cm' : '') + '</div></div><button class="btn ghost sm" data-act="clientEdit" data-id="' + c.id + '">Düzenle</button></div>' +
         (last ? istatistik(c, m, last, first, bmi) : '') +
         rozetler(c) + '</div>' +
@@ -449,13 +450,16 @@
       '<div class="grid2"><label class="fld"><span>Hedef kilo (kg)</span><input type="text" inputmode="decimal" name="hedef" value="' +
       esc(c.hedef || '') + '" placeholder="isteğe bağlı"></label>' +
       '<label class="fld"><span>Takip aralığı</span><select name="aralik">' +
-      ARALIK.map((o) => '<option value="' + o[0] + '"' + (String(c.aralik || 21) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') +
+      ARALIK.map((o) => '<option value="' + o[0] + '"' + (String(c.aralik == null ? 21 : c.aralik) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') +
       '</select></label></div>' +
       '<p class="muted tiny">Takip aralığı: bu süre boyunca ölçüm girilmezse ana sayfada hatırlatılır.</p>' +
       '<button class="btn block">Kaydet</button>' + (c.id ? '<button type="button" class="btn danger block mt-s" data-act="clientDelete" data-id="' + c.id + '">Danışanı sil</button>' : '') + '</form>';
   }
   DA.actions.clientNew = () => DA.sheet('Yeni danışan', clientForm());
   DA.actions.clientEdit = (el) => DA.sheet('Danışanı düzenle', clientForm(clients().find((c) => c.id === el.dataset.id)));
+  /* 0 = "Hatırlatma yok": `parseInt(..) || 21` sıfırı 21'e çeviriyordu,
+     kapatılan danışan takip listesine ve kilit ekranı bildirimine giriyordu. */
+  const aralikOku = (v) => { const a = parseInt(v, 10); return Number.isFinite(a) && a >= 0 ? a : 21; };
   DA.forms.client = (f) => {
     const d = DA.formData(f); if (!d.name.trim()) return;
     const S = DA.state();
@@ -463,12 +467,12 @@
       const c = S.clients.find((x) => x.id === f.dataset.id);
       Object.assign(c, { name: d.name.trim(), sex: d.sex, bdate: d.bdate || null, birth: d.bdate ? parseInt(d.bdate.slice(0, 4), 10) : c.birth,
         h: num(d.h) || null, pal: d.pal || null, tags: ETIKET.filter((t) => d['tag_' + t[0]]).map((t) => t[0]), avoid: (d.avoid || '').trim(),
-        hedef: num(d.hedef) || null, aralik: parseInt(d.aralik, 10) || 21 });
+        hedef: num(d.hedef) || null, aralik: aralikOku(d.aralik) });
       DA.save(); DA.closeSheet(); DA.render(true);
     } else {
       const c = { id: uid(), name: d.name.trim(), sex: d.sex, bdate: d.bdate || null, birth: d.bdate ? parseInt(d.bdate.slice(0, 4), 10) : null,
         h: num(d.h) || null, pal: d.pal || null, tags: ETIKET.filter((t) => d['tag_' + t[0]]).map((t) => t[0]), avoid: (d.avoid || '').trim(),
-        hedef: num(d.hedef) || null, aralik: parseInt(d.aralik, 10) || 21, note: '', meas: [] };
+        hedef: num(d.hedef) || null, aralik: aralikOku(d.aralik), note: '', meas: [] };
       S.clients.push(c); DA.save(); DA.closeSheet(); DA.go('danisan/' + c.id);
     }
   };
@@ -505,7 +509,8 @@
     const c = clients().find((x) => x.id === parts[0]);
     if (!c) return { title: 'Rapor', back: 'danisan', html: DA.bulunamadi('Danışan bulunamadı', '#/danisan', 'Danışanlara dön', 'users') };
     const m = sortedMeas(c), last = m[m.length - 1], first = m[0];
-    const wPts = m.filter((x) => x.w).map((x) => ({ t: new Date(x.d + 'T00:00').getTime(), y: x.w }));
+    /* Tarihsiz ölçüm grafikte NaN üretip çizgiyi bozuyordu: yalnız tarihli noktalar */
+    const wPts = m.filter((x) => x.w && /^\d{4}-\d{2}-\d{2}$/.test(x.d || '')).map((x) => ({ t: new Date(x.d + 'T00:00').getTime(), y: x.w }));
     const a2 = age(c);
     const bmiOf = (x) => { const h = x.h || c.h; return (x.w && h) ? x.w / Math.pow(h / 100, 2) : null; };
     const bmiPts = m.map((x) => ({ t: new Date(x.d + 'T00:00').getTime(), y: bmiOf(x) })).filter((x) => x.y);

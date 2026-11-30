@@ -152,7 +152,11 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior:none;touch-action:manipul
 html[data-yazi=buyuk]{font-size:112.5%}
 html[data-yazi=cokbuyuk]{font-size:125%}
 html[data-yazi=sistem]{font:-apple-system-body}
-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* Metin seçimi yalnız uygulamada kapalı (kabuk: html.yerel; ana ekrana
+   eklenmiş PWA: standalone). Her yerde kapalıyken tarayıcı sekmesinde
+   referans tablolarındaki değerler kopyalanamıyordu. */
+html.yerel body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media (display-mode:standalone){body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
 input,textarea,select,[contenteditable],.secilebilir{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 body{margin:0;background:var(--bg);color:var(--ink);
   font:1rem/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
@@ -236,15 +240,13 @@ p,.ea,.li .s,.note,.muted.small{text-wrap:pretty}
 .wrap{flex-wrap:wrap}
 .mt{margin-top:12px} .mt-s{margin-top:6px} .mb{margin-bottom:12px}
 .center{text-align:center}
-/* Bölüm başlığı: referanstaki "Meals Today" gibi düz, yarı kalın başlık.
-   Eski büyük harfli soluk etiket koyu zeminde kayboluyordu. */
 /* Bölüm başlığı küçük, büyük harf, soluk: kart başlıklarıyla aynı ağırlıktaydı,
    hiyerarşi okunmuyordu (bölüm mü kart mı). lang="tr" olduğu için i → İ doğru. */
 .sect{font-size:var(--t-xs);line-height:var(--lh-xs);font-weight:700;color:var(--mute);letter-spacing:.07em;text-transform:uppercase;margin:24px 6px 8px;display:flex;align-items:center;gap:8px}
 
 /* karşılama (ana sayfa) — referanstaki gösterge kartı: koyu katmanlı yüzey,
    ortada yarım daire gösterge, altında simgeli üç kutu; altında ayrı bir
-   "son 7 gün" kartı. İki temada da koyu. */
+   "son 7 gün" kartı. Açık temada açık yüzey, koyu temada koyu (--hero-* tokenleri). */
 .hero{margin-bottom:14px}
 .hero-kart{position:relative;overflow:hidden;background:var(--hero);color:var(--hero-ink);border:1px solid var(--hero-kenar);border-radius:var(--r-l);padding:18px 18px 16px;box-shadow:var(--sh-2),inset 0 1px 0 rgba(255,255,255,.07)}
 .hero-kart+.hero-kart{margin-top:12px}
@@ -367,6 +369,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri-line
    tek öğeyi yine yarım genişlikte bırakır. Normal boyda 375 px'te iki
    sütun kalır. */
 .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(9em,calc(50% - 5px))),1fr));gap:10px}
+/* Uzun içerik (danışan adı) sütunu genişletip ekranı yana taşırmasın (ızgara "blowout") */
 .grid2>*{min-width:0}
 /* Hesaplayıcıda kısa sayı alanları yan yana (yaş · boy · kilo) */
 .alan-izgara{display:grid;gap:10px}
@@ -397,7 +400,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri-line
 .kars{position:relative;display:block;height:6px;margin:6px 0 2px;border-radius:99px;background:var(--iz);max-width:160px}
 .kars>i{display:block;height:100%;border-radius:99px;background:var(--ok)}
 .kars.warn>i{background:var(--warn)} .kars.bad>i{background:var(--bad)} .kars.info>i{background:var(--info)}
-.kars::after{content:"";position:absolute;left:66.67%;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:var(--ink-2);opacity:.55}   /* uzun içerik sütunu genişletip ekranı yana taşırmasın (ızgara "blowout") */
+.kars::after{content:"";position:absolute;left:66.67%;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:var(--ink-2);opacity:.55}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px}
 .uyari-metin{color:var(--warn);font-weight:600}
 .seg{display:flex;background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-s);padding:3px;gap:3px}
@@ -844,5 +847,4 @@ table.t tr.on>td{background:var(--pri-soft);color:var(--ink);font-weight:650}
   .printdoc a{color:#000;text-decoration:none}
   h1,h2,h3{orphans:3;widows:3}
   p,.printdoc .sat{orphans:2;widows:2}
-}
 }

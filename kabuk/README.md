@@ -28,12 +28,18 @@ cd kabuk
 npm install
 npm run hazirla              # web dosyalarını www/ klasörüne kopyalar
 npx cap add ios              # ios/ Xcode projesini oluşturur (yalnız ilk kez)
+npm run hazirla              # ios/ artık var: simge ve açılış görseli yerleşir
 npx cap sync ios
 npx cap open ios
 ```
 
 Web dosyalarında her değişiklikten sonra `npm run ios` yeterli. Bu komut
 kopyalar, eşitler ve Xcode'u açar.
+
+> **Yayından sonra adresi değiştirme.** `capacitor.config.json` içine
+> `server.iosScheme` ya da `server.hostname` eklenir/değişirse WKWebView
+> uygulamayı başka bir "origin"de açar. IndexedDB ve localStorage origin'e
+> bağlıdır: bütün danışan verisi eski adreste yetim kalır, uygulama boş açılır.
 
 ## Xcode'da
 
@@ -97,5 +103,13 @@ Bu ortamda npm ve Xcode yok, bu yüzden kabuk derlenmedi. Köprü sahte eklentil
 - [ ] Çentik ve ana ekran çubuğu çevresinde içerik kesilmiyor mu? Yan
       çevirince de kesilmemeli.
 - [ ] Sayfa kenarda esnemiyor mu? Uzun basınca metin seçimi çıkmıyor mu?
+- [ ] Yedek ya da PDF paylaşıldıktan sonra uygulamanın önbelleğinde
+      (Library/Caches/paylasim) dosya kalmıyor mu?
+- [ ] Uygulama kilidi kuruluyken takip bildirimleri yerinde kalıyor mu
+      (kilitliyken açıp kapatınca silinmemeli)? Kilit açılınca yenileniyor mu?
+- [ ] Yazdırma sayfası iptal edilince hata uyarısı çıkmıyor mu? (Eklentinin
+      iptal mesajı doğrulanmadı; kod `cancel` sözcüğünü arıyor.)
+- [ ] Kurtarma kodu "Kopyala" ile panoya geçiyor mu? (`navigator.clipboard`
+      kabukta doğrulanmadı; olmazsa koda dokununca tamamı seçilir.)
 - [ ] Ana ekranda yeni simge (kâse + fide) görünüyor mu? Açılışta Capacitor
       logosu değil, koyu zeminde simge mi çıkıyor?

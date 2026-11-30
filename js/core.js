@@ -53,6 +53,13 @@
       c[k].forEach((x) => { x.id = kimlik(x.id); });
     });
     c.meas.forEach((m) => { m.d = metin(m.d); });
+    /* Takip aralığı gün sayısı (0 = hatırlatma yok). Yedekten metin olarak
+       gelirse ana sayfaya kaçırılmadan basılıyor, tarih hesabında metin
+       birleştirmesi yapıyordu. */
+    if (c.aralik != null) {
+      const a = typeof c.aralik === 'number' ? c.aralik : (/^\d+$/.test(String(c.aralik)) ? Number(c.aralik) : NaN);
+      if (Number.isInteger(a) && a >= 0 && a <= 365) c.aralik = a; else delete c.aralik;
+    }
     /* Danışan dosyası (js/dosya.js): ekrana basılan metin alanları */
     c.lab.forEach((x) => { x.d = metin(x.d); x.ad = metin(x.ad); x.birim = metin(x.birim);
       if (!(typeof x.deger === 'number' && isFinite(x.deger))) x.deger = typeof x.deger === 'string' ? x.deger : ''; });
@@ -205,9 +212,11 @@
       if (ham && ham.format === KASA && ham.data && ham.anahtar) {
         DA._kasa.zarf = ham;
         state = defaults();
-        /* Tema şifresiz taşınır: kilit ekranı kullanıcının seçtiği temada
-           açılsın. Başka hiçbir alan zarfın dışında değil. */
+        /* Tema ve yazı boyutu şifresiz taşınır: kilit ekranı kullanıcının
+           seçtiği temada ve yazı boyutunda açılsın (parola ekranı Normal boyda
+           kalıyordu). Başka hiçbir alan zarfın dışında değil. */
         if (['auto', 'light', 'dark'].indexOf(ham.tema) >= 0) state.ui.theme = ham.tema;
+        if (['buyuk', 'cokbuyuk', 'sistem'].indexOf(ham.yazi) >= 0) state.ui.yazi = ham.yazi;
       } else {
         state = Object.assign(defaults(), ham ? DA.veriDenetle(ham) : {});
       }
@@ -703,7 +712,9 @@
        ve tek düzeyli listelerde. Alt ekranlarda geri + başlık + (varsa)
        favori kalır; önceden üç simge başlığı "Enerji ihtiyacı & …" diye
        kesiyordu. */
-    const anaSekme = parts.length <= 1 && ANA_SEKME.indexOf(root) >= 0;
+    /* Kilit ekranı ana sekme adresinde açılsa da büyük başlık almaz: kartta
+       ad zaten başlık, büyük başlık kartı ortadan aşağı itiyordu. */
+    const anaSekme = !kilitli && !out.noHeader && parts.length <= 1 && ANA_SEKME.indexOf(root) >= 0;
     DA.$('#gearBtn').hidden = !anaSekme;
     DA.$('#searchBtn').hidden = root === 'ara' || parts.length > 1;
     /* Büyük başlık (iOS): ana sekmelerde içeriğin başında büyük yazılır,
@@ -736,6 +747,10 @@
     }
     window.scrollTo(0, keepScroll ? y : 0);
     DA.$('#top').style.display = out.noHeader ? 'none' : '';
+    /* Kaydırma yerine konduktan sonra: mount() bundan önce çalışır, o anda
+       sayfa en üstte sayılır (ör. danışan bölüm çipi yeniden çizimde
+       Özet'e dönüyordu). Konum değişmezse scroll olayı da gelmez. */
+    if (out.yerlesince) out.yerlesince(app);
   };
   function kilitHtml() {
     return '<div class="note bad"><b>Veriler kaydedilmiyor.</b> ' + DA.esc(_kilit) +

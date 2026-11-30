@@ -76,10 +76,11 @@
   const kodNormal = (k) => String(k || '').toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, '');
 
   /* ---- yazma sırası ---- */
-  let yaziliyor = null, bekleyen = null;
+  let yaziliyor = null, bekleyen = null, yazi = null;
   function yazici(state) {
     bekleyen = JSON.stringify(state);
     tema = (state.ui && state.ui.theme) || 'auto';
+    yazi = (state.ui && state.ui.yazi) || null;
     if (!yaziliyor) yaziliyor = calis();
   }
   async function calis() {
@@ -87,7 +88,7 @@
       while (bekleyen != null) {
         const metin = bekleyen; bekleyen = null;
         const v = await veriSifrele(metin);
-        const zarf = { format: KASA, v: SURUM, tema, anahtar: anahtarlar, iv: v.iv, data: v.data };
+        const zarf = { format: KASA, v: SURUM, tema, yazi, anahtar: anahtarlar, iv: v.iv, data: v.data };
         /* js/depo.js: ayna + IndexedDB birincil; zarf da aynı yoldan yazılır */
         let ok = false;
         try { ok = DA.depoYaz ? DA.depoYaz(JSON.stringify(zarf)) : (localStorage.setItem(DA.depoAnahtari, JSON.stringify(zarf)), true); } catch (e) { ok = false; }
@@ -136,7 +137,7 @@
       let metin;
       try { metin = await veriCoz(z.iv, z.data, anahtar); }
       catch (e) { throw new Error('bozuk'); }
-      anahtarlar = z.anahtar; tema = z.tema || 'auto';
+      anahtarlar = z.anahtar; tema = z.tema || 'auto'; yazi = z.yazi || null;
       DA._durumAta(JSON.parse(metin));
       devreye(anahtar);
     },
@@ -155,7 +156,7 @@
       const anahtar = await dekAl(ham);
       const metin = await veriCoz(z.iv, z.data, anahtar);
       anahtarlar = { parola: await sar(ham, parola), kurtarma: z.anahtar.kurtarma };
-      tema = z.tema || 'auto';
+      tema = z.tema || 'auto'; yazi = z.yazi || null;
       kurtarmaHam = null; mod = 'parola';
       DA._durumAta(JSON.parse(metin));
       devreye(anahtar);
@@ -194,7 +195,7 @@
       await bekle();
       dek = null; K.yazici = null; K.sifrele = null; K.coz = null;
       mod = 'parola';
-      DA._durumAta({ ui: { theme: tema } });
+      DA._durumAta({ ui: { theme: tema, yazi } });
       if (DA.closeSheet) DA.closeSheet();
       DA.render(false);
     },

@@ -20,7 +20,6 @@
    beyanı demektir. */
 (function () {
   'use strict';
-  const { esc } = DA;
 
   const C = () => window.Capacitor;
   const yerelMi = () => { try { return !!(C() && C().isNativePlatform && C().isNativePlatform()); } catch (e) { return false; } };
@@ -73,12 +72,23 @@
   }
   /* Dosya adı önbellek klasöründe yol olarak kullanılır: dizin ayıracı ve
      denetim karakteri olmasın. */
-  const guvenliAd = (ad) => String(ad || 'dosya').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').slice(0, 120) || 'dosya';
+  /* Yalnız noktadan oluşan ad ("." / "..") dizin anlamına gelir; kesme
+     kod noktasıyla yapılır: slice emojiyi ortadan bölüp yarım vekil
+     karakter bırakıyordu. */
+  const guvenliAd = (ad) => {
+    const a = Array.from(String(ad || 'dosya').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-')).slice(0, 120).join('');
+    return /^\.*$/.test(a) ? 'dosya' : a;
+  };
+  /* Paylaşılan dosyalar önbellekte ayrı klasörde durur ve paylaşımdan sonra
+     silinir: düz yedek (tüm danışanlar) kilit kurulu olsa bile şifresiz
+     kalıyordu; silinen danışan da bu dosyalarda yaşıyordu. */
+  const PAYLASIM = 'paylasim';
   async function dosyaYaz(blob, ad) {
     const F = eklenti('Filesystem');
     if (!F) throw new Error('Dosya eklentisi yok');
-    const r = await F.writeFile({ path: guvenliAd(ad), data: await base64(blob), directory: 'CACHE', recursive: true });
-    return r.uri;
+    const yol = PAYLASIM + '/' + guvenliAd(ad);
+    const r = await F.writeFile({ path: yol, data: await base64(blob), directory: 'CACHE', recursive: true });
+    return { uri: r.uri, yol };
   }
   async function paylas(d) {
     const S = eklenti('Share');
@@ -86,8 +96,14 @@
     const o = { title: d.title || '', dialogTitle: d.title || 'Paylaş' };
     if (d.text) o.text = d.text;
     if (d.url) o.url = d.url;
-    if (d.files && d.files.length) o.files = await Promise.all(Array.from(d.files).map((f) => dosyaYaz(f, f.name)));
+    const yazilan = d.files && d.files.length ? await Promise.all(Array.from(d.files).map((f) => dosyaYaz(f, f.name))) : [];
+    if (yazilan.length) o.files = yazilan.map((x) => x.uri);
     try { await S.share(o); } catch (e) { if (iptalMi(e)) throw iptal(); throw e; }
+    finally {
+      /* paylaşım sayfası kapanınca hedef uygulama dosyayı almış olur */
+      const F = eklenti('Filesystem');
+      if (F && F.deleteFile) for (const x of yazilan) { try { await F.deleteFile({ path: x.yol, directory: 'CACHE' }); } catch (e) { /* açılışta süpürülür */ } }
+    }
   }
   const dosyaPaylas = (blob, ad) => paylas({ title: ad, files: [new File([blob], ad, { type: blob.type || 'application/octet-stream' })] });
 
@@ -147,11 +163,16 @@
     if (ids.length) await L.cancel({ notifications: ids.map((id) => ({ id })) });
   }
   let _plan = Promise.resolve();
+  /* Kilitliyken bellekteki durum boş: planlayıcı önce bekleyenleri iptal
+     edip sonra "takip kapalı" görüp çıkıyordu; kilit kurulu her soğuk
+     açılışta hatırlatmalar siliniyordu. Kilitliyken dokunulmaz; kilit
+     açılınca (kur() içinde) yeniden planlanır. */
+  const kilitli = () => { const K = DA._kasa || {}; return !!(K.zarf && !K.yazici); };
   /* Sıraya alınır: art arda iki çağrı iptal/planla adımlarını karıştırmasın */
   function bildirimPlanla() {
     _plan = _plan.then(async () => {
       const L = eklenti('LocalNotifications');
-      if (!L) return 0;
+      if (!L || kilitli()) return 0;
       try {
         await bekleyenleriSil(L);
         if (!ayar().takip) return 0;
@@ -194,8 +215,11 @@
     for (let h = 6; h <= 22; h++) saatler.push((h < 10 ? '0' : '') + h + ':00');
     const saat = SAAT_RE.test(b.saat || '') ? b.saat : '09:00';
     return '<div class="sect">Uygulama</div><div class="card" id="yerelAyar">' +
-      (eklenti('Haptics') ? '<label class="fld"><span>Titreşim</span>' + seg('titresim', titresim, [['true', 'Açık'], ['false', 'Kapalı']]) + '</label>' : '') +
-      (eklenti('LocalNotifications') ? '<label class="fld"><span>Takip hatırlatması</span>' + seg('takip', !!b.takip, [['false', 'Kapalı'], ['true', 'Açık']]) + '</label>' +
+      /* radiogroup: label içinde label geçersizdi, grup adı ilk seçeneğe bağlanıyordu */
+      (eklenti('Haptics') ? '<div class="fld" role="radiogroup" aria-labelledby="titresimEt"><span id="titresimEt">Titreşim</span>' +
+        seg('titresim', titresim, [['true', 'Açık'], ['false', 'Kapalı']]) + '</div>' : '') +
+      (eklenti('LocalNotifications') ? '<div class="fld" role="radiogroup" aria-labelledby="takipEt"><span id="takipEt">Takip hatırlatması</span>' +
+        seg('takip', !!b.takip, [['false', 'Kapalı'], ['true', 'Açık']]) + '</div>' +
         (b.takip ? '<label class="fld"><span>Bildirim saati</span><select name="saat" data-change="yerelAyar">' + saatler.map((s) =>
           '<option' + (s === saat ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></label>' : '') +
         '<p class="muted tiny" style="margin:0">Danışanın takip günü (son ölçüm + takip aralığı) gelince bildirim. Kilit ekranında görüneceği için ' +
@@ -256,6 +280,13 @@
     /* Takip günleri ölçüm girildikçe değişir: uygulama arka plana geçerken
        ve açılışta yeniden planlanır */
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') bildirimPlanla(); });
+    /* Kilit açılınca durum _durumAta ile gelir, kasa hemen ardından açık
+       sayılır; planlama bir sonraki mikro görevde. */
+    const ata = DA._durumAta;
+    if (ata) DA._durumAta = function () { const r = ata.apply(this, arguments); Promise.resolve().then(bildirimPlanla); return r; };
+    /* Önceki oturumda silinemeyen paylaşım dosyaları */
+    const F = eklenti('Filesystem');
+    if (F && F.rmdir) F.rmdir({ path: PAYLASIM, directory: 'CACHE', recursive: true }).catch(() => {});
     bildirimPlanla();
   }
 

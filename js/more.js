@@ -387,7 +387,10 @@
         await navigator.share({ files: [file], title: name });
         return true;
       }
-    } catch (e) { if (e && e.name === 'AbortError') return false; }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return false;
+      if (DA.yerel && DA.yerel.yerelMi()) { DA.toast('Dosya paylaşılamadı'); return false; }
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([metin], { type: tip }));
     a.download = name;
@@ -433,7 +436,13 @@
     try {
       const file = new File([json], name, { type: 'application/json' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); markBackup(); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      /* Kabukta indirme yolu da aynı paylaşım eklentisine gider ve eşzamansız
+         biter: hata sonrası ona düşmek yedeği "alındı" sayıp hatırlatmayı
+         susturuyordu. */
+      if (DA.yerel && DA.yerel.yerelMi()) { DA.toast('Yedek paylaşılamadı'); return; }
+    }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
     markBackup();
   };

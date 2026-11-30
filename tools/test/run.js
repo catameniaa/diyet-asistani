@@ -593,6 +593,9 @@ function ornekDurum(tema) {
     o.bolum = (bz ? bz.querySelectorAll('.chip').length : 0) + '|' + ((bz && bz.querySelector('.chip.on')) || {}).textContent;
     /* seçili çip aria-current taşır, yalnız o; atlayınca odak bölüme geçer */
     o.bolumAria = bz ? Array.from(bz.querySelectorAll('[aria-current="true"]')).map((c) => c.textContent).join(',') : 'şerit yok';
+    /* yeniden çizimde (ör. ölçüm düzenleme, kaydırma korunur) seçili çip Özet'e dönüyordu */
+    DA.render(true);
+    o.bolumYeniden = ((document.querySelector('#bolumGez .chip.on')) || {}).textContent;
     const planCip = bz && bz.querySelector('[data-hedef="dPlan"]');
     if (planCip) DA.actions.bolumeGit(planCip);
     o.bolumOdak = (document.activeElement || {}).id;
@@ -652,6 +655,7 @@ function ornekDurum(tema) {
   uiEkle('Hesaplayıcı: toplu gözcü kaydında son durum geçerli', '0|false', gd.topluKayit);
   uiEkle('Danışan: bölüm çipleri, atlanan bölüm seçili', '6|Ölçümler', gd.bolum);
   uiEkle('Danışan: seçili bölüm çipi aria-current taşıyor (yalnız o)', 'Ölçümler', gd.bolumAria);
+  uiEkle('Danışan: yeniden çizimde seçili bölüm korunuyor', 'Ölçümler', gd.bolumYeniden);
   uiEkle('Danışan: çipe dokununca odak bölüme geçiyor', 'dPlan', gd.bolumOdak);
   uiEkle('Hesaplayıcı: sonuç çubuğuna dokununca odak sonuç kartında', 'calcOut', gd.sonucOdak);
   uiEkle('Besin grubu rengi simgede', true, gd.grupRenk);
@@ -962,8 +966,10 @@ function ornekDurum(tema) {
     window.__bekleyen = [5, 20261201];
     const P = {
       Haptics: { impact: kaydet('Haptics.impact'), notification: kaydet('Haptics.notification') },
-      Share: { share: (o) => { log.push(['Share.share', kopya(o)]); return window.__paylasIptal ? Promise.reject(new Error('Share canceled')) : Promise.resolve({}); } },
-      Filesystem: { writeFile: (o) => { log.push(['Filesystem.writeFile', { path: o.path, directory: o.directory, data: o.data }]); return Promise.resolve({ uri: 'file:///onbellek/' + o.path }); } },
+      Share: { share: (o) => { log.push(['Share.share', kopya(o)]);
+        return window.__paylasIptal ? Promise.reject(new Error('Share canceled')) : window.__paylasHata ? Promise.reject(new Error('boom')) : Promise.resolve({}); } },
+      Filesystem: { writeFile: (o) => { log.push(['Filesystem.writeFile', { path: o.path, directory: o.directory, data: o.data }]); return Promise.resolve({ uri: 'file:///onbellek/' + o.path }); },
+        deleteFile: kaydet('Filesystem.deleteFile'), rmdir: kaydet('Filesystem.rmdir') },
       Printer: { printWebView: kaydet('Printer.printWebView') },
       StatusBar: { setStyle: kaydet('StatusBar.setStyle') },
       LocalNotifications: {
@@ -1018,8 +1024,17 @@ function ornekDurum(tema) {
     await DA.actions.backup();
     const yaz = son('Filesystem.writeFile') || {}, ad = 'diyet-asistani-yedek-' + DA.today() + '.json';
     let danisan = 'çözülemedi'; try { danisan = JSON.parse(decodeURIComponent(escape(atob(yaz.data)))).clients.length; } catch (e) { /* yanlış değerle kalır */ }
-    o.yedek = [yaz.path === ad, yaz.directory, JSON.stringify((son('Share.share') || {}).files), danisan, S.ui.lastBackup === DA.today()].join('|');
+    o.yedek = [yaz.path === 'paylasim/' + ad, yaz.directory, JSON.stringify((son('Share.share') || {}).files), danisan, S.ui.lastBackup === DA.today()].join('|');
     o.yedekAd = ad;
+    /* Paylaşılan dosya önbellekte kalmaz: düz yedek (tüm danışanlar) kilit
+       kurulu olsa bile diskte şifresiz kalıyordu. Açılışta da klasör süpürülür. */
+    o.dosyaSil = JSON.stringify(son('Filesystem.deleteFile')) + '|' + JSON.stringify((L.find((x) => x[0] === 'Filesystem.rmdir') || [])[1]);
+    /* paylaşım başarısızsa yedek alınmış sayılmaz ve indirme yoluna düşülmez */
+    delete S.ui.lastBackup; window.__paylasHata = true; DA.$('#toast').hidden = true;
+    const nY = say('Filesystem.writeFile');
+    await DA.actions.backup();
+    o.yedekHata = (S.ui.lastBackup || 'yok') + '|' + /paylaşılamadı/.test(DA.$('#toast').textContent) + '|' + (say('Filesystem.writeFile') - nY);
+    window.__paylasHata = false;
     /* <a download> bağlantısı: Numbers şablonu */
     location.hash = 'daha/sablon'; DA.render(false);
     const n1 = say('Filesystem.writeFile');
@@ -1034,7 +1049,7 @@ function ornekDurum(tema) {
     const n2 = say('Filesystem.writeFile');
     DA.actions.hamIndir();
     await bekle(() => say('Filesystem.writeFile') > n2);
-    o.ham = (son('Filesystem.writeFile') || {}).path === 'diyet-asistani-ham-kayit-' + DA.today() + '.txt';
+    o.ham = (son('Filesystem.writeFile') || {}).path === 'paylasim/diyet-asistani-ham-kayit-' + DA.today() + '.txt';
     /* yazdırma */
     DA.actions.doPrint();
     o.yazdir = JSON.stringify(son('Printer.printWebView'));
@@ -1045,6 +1060,9 @@ function ornekDurum(tema) {
     location.hash = 'daha'; DA.render(false);
     o.ayar = !!document.querySelector('#yerelAyar input[name=titresim]') + '|' + !!document.querySelector('#yerelAyar input[name=takip]') +
       '|' + !document.querySelector('#yerelAyar select[name=saat]');
+    /* seçiciler adlı radyo grubu; label içinde label yok (Ayarlar'daki düzeltmenin aynısı) */
+    o.ayarGrup = Array.from(document.querySelectorAll('#yerelAyar [role=radiogroup]')).map((g) =>
+      (document.getElementById(g.getAttribute('aria-labelledby')) || {}).textContent).join(',') + '|' + document.querySelectorAll('#yerelAyar label label').length;
     /* takip bildirimi */
     const gun = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
     const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -1107,6 +1125,33 @@ function ornekDurum(tema) {
   uiEkle('Mağaza sürümü: KH dağılımından KH sayımına bağlantı yok', false, mg.baglanti);
   uiEkle('Mağaza sürümü: favori/son kullanılanlarda görünmüyor', 'false|false|true', mg.ana);
   uiEkle('Mağaza sürümü: kullanıcının favori kaydı silinmiyor', '2|1', mg.korundu);
+  /* Kilit kuruluyken: kilitliyken durum boş; bildirim planlayıcı önce
+     bekleyenleri iptal edip sonra "takip kapalı" görüp çıkıyordu, her soğuk
+     açılışta hatırlatmalar siliniyordu. Kilitliyken dokunulmaz, kilit
+     açılınca yeniden planlanır. */
+  const kb = await yerelSayfa.evaluate(async () => {
+    const L = window.__yerelLog, say = (ad) => L.filter((x) => x[0] === ad).length, o = {};
+    const bekle = async (f) => { for (let i = 0; i < 200 && !f(); i++) await new Promise((r) => setTimeout(r, 20)); return f(); };
+    const d = new Date(); d.setDate(d.getDate() - 3);
+    const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    DA.state().clients = [{ id: 't1', name: 'Takip Danışan', sex: 'K', aralik: 7, meas: [{ id: 't1m', d: iso, w: 60 }] }];
+    await DA.yerel.takipAc(true);
+    const bekleyen = window.__bekleyen.slice().sort().join(',');
+    await DA.kasa.kur('parola-1234'); await DA.kasa.bekle();
+    await DA.kasa.kilitle();
+    const iptal = say('LN.cancel');
+    await DA.yerel.bildirimPlanla();
+    o.kilitli = (say('LN.cancel') - iptal) + '|' + (window.__bekleyen.slice().sort().join(',') === bekleyen);
+    const plan = say('LN.schedule');
+    await DA.kasa.kilitAc('parola-1234');
+    o.acilinca = await bekle(() => say('LN.schedule') > plan);
+    o.guvenliAd = [DA.yerel.guvenliAd('..'), DA.yerel.guvenliAd('.'), DA.yerel.guvenliAd('a/b:c')].join(',') + '|' +
+      (() => { const a = DA.yerel.guvenliAd('😀'.repeat(130)); return Array.from(a).length + '/' + /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/.test(a); })();
+    return o;
+  });
+  uiEkle('Yerel: kilitliyken takip bildirimleri iptal edilmiyor', '0|true', kb.kilitli);
+  uiEkle('Yerel: kilit açılınca bildirimler yeniden planlanıyor', true, kb.acilinca);
+  uiEkle('Yerel: dosya adı "." ve ".." olamaz, emoji ortadan bölünmez', 'dosya,dosya,a-b-c|120/false', kb.guvenliAd);
   uiEkle('Web sürümü: insülin ve GIR hesaplayıcıları duruyor', 'true,true',
     await sayfa.evaluate(() => ['khsayim', 'gir'].map((id) => DA.calcs.some((c) => c.id === id)).join(',')));
   await yerelSayfa.close();
@@ -1160,10 +1205,14 @@ function ornekDurum(tema) {
   uiEkle('Yerel: durum çubuğu temaya göre', 'LIGHT|DARK', yr.durum);
   uiEkle('Yerel: çipte hafif titreşim, kapalıyken yok', '{"style":"LIGHT"}|1|1', yr.titresim);
   uiEkle('Yerel: silmede uyarı titreşimi', '{"type":"WARNING"}', yr.sil);
+  uiEkle('Yerel: ayar seçicileri adlı radyo grubu, iç içe etiket yok', 'Titreşim,Takip hatırlatması|0', yr.ayarGrup);
   uiEkle('Yerel: metin paylaşımı eklentiyle', '{"title":"Başlık","dialogTitle":"Başlık","text":"Metin"}', yr.paylas);
   uiEkle('Yerel: paylaşım iptali hata sayılmıyor', true, yr.iptal);
-  uiEkle('Yerel: yedek dosyası önbelleğe yazılıp paylaşılıyor', 'true|CACHE|["file:///onbellek/' + yr.yedekAd + '"]|1|true', yr.yedek);
-  uiEkle('Yerel: indirme bağlantısı paylaşım sayfasına gidiyor (sayfa değişmeden)', 'Diyet-Asistani-Sablonlar.xlsx|daha/sablon', yr.indir);
+  uiEkle('Yerel: yedek dosyası önbelleğe yazılıp paylaşılıyor', 'true|CACHE|["file:///onbellek/paylasim/' + yr.yedekAd + '"]|1|true', yr.yedek);
+  uiEkle('Yerel: indirme bağlantısı paylaşım sayfasına gidiyor (sayfa değişmeden)', 'paylasim/Diyet-Asistani-Sablonlar.xlsx|daha/sablon', yr.indir);
+  uiEkle('Yerel: paylaşılan dosya önbellekten siliniyor; açılışta klasör süpürülüyor',
+    '{"path":"paylasim/' + yr.yedekAd + '","directory":"CACHE"}|{"path":"paylasim","directory":"CACHE","recursive":true}', yr.dosyaSil);
+  uiEkle('Yerel: paylaşım başarısızsa yedek alınmış sayılmıyor', 'yok|true|1', yr.yedekHata);
   uiEkle('Yerel: programla indirilen dosya da paylaşım sayfasına', true, yr.ham);
   uiEkle('Yerel: indirme bağlantısı sayfadan çıkarmıyor (varsayılan engelli)', true, yr.engel);
   uiEkle('Yerel: yazdırma eklentiyle; eklenti yoksa uyarı', '{"name":"Diyet Asistanı"}|Yazdırma bu sürümde kullanılamıyor', yr.yazdir);
@@ -1185,13 +1234,17 @@ function ornekDurum(tema) {
   {
     const { execFileSync } = require('child_process'), os = require('os');
     let kabuk;
+    /* Geçici kopyada koşar: gerçek depoda koşunca kabuk/www siliniyor, ios/
+       varsa Xcode'daki simge ve açılış görselinin üzerine yazılıyordu. */
+    const kopya = fs.mkdtempSync(path.join(os.tmpdir(), 'kabuk-tam-'));
     try {
-      const cikti = execFileSync('node', [path.join(KOK, 'kabuk', 'hazirla.mjs')], { encoding: 'utf8' });
-      const www = path.join(KOK, 'kabuk', 'www'), var_ = (p) => fs.existsSync(path.join(www, p));
+      fs.cpSync(KOK, kopya, { recursive: true, filter: (src) => !/[\\/](\.git|node_modules|ios|www)$/.test(src) });
+      const cikti = execFileSync('node', [path.join(kopya, 'kabuk', 'hazirla.mjs')], { encoding: 'utf8' });
+      const www = path.join(kopya, 'kabuk', 'www'), var_ = (p) => fs.existsSync(path.join(www, p));
       kabuk = [/dosya www\/ klasörüne kopyalandı/.test(cikti), var_('index.html'), var_('js/yerel.js'), var_('js/data-bls.js'),
         var_('sablonlar/Diyet-Asistani-Sablonlar.xlsx'), var_('tools'), var_('kabuk'), var_('sw.js')].join('|');
-      fs.rmSync(www, { recursive: true, force: true });
     } catch (e) { kabuk = 'hata: ' + String(e.stderr || e.message).trim(); }
+    fs.rmSync(kopya, { recursive: true, force: true });
     uiEkle('Kabuk: web dosyaları kopyalanıyor (araçlar, testler hariç)', 'true|true|true|true|true|false|false|false', kabuk);
     const gec = fs.mkdtempSync(path.join(os.tmpdir(), 'kabuk-'));
     fs.mkdirSync(path.join(gec, 'kabuk'));
@@ -1240,13 +1293,49 @@ function ornekDurum(tema) {
       await sayfa.evaluate(() => DA.ISARET.join(';') + '|' + (/viewBox="([^"]+)"/.exec(DA.isaret()) || [])[1]));
   }
 
-  /* uygulama hissi: metin seçimi kapalı (girdi açık), sayfa esnemesi yok */
-  uiEkle('Metin seçimi kapalı, girdide açık; esneme yok', 'none|text|none|none', await sayfa.evaluate(() => {
-    const g = (el, k) => getComputedStyle(el)[k];
-    const i = document.createElement('input'); document.body.appendChild(i);
-    const r = [g(document.body, 'userSelect') || g(document.body, 'webkitUserSelect'), g(i, 'userSelect') || g(i, 'webkitUserSelect'),
-      g(document.documentElement, 'overscrollBehaviorY'), g(document.body, 'overscrollBehaviorY')].join('|');
-    i.remove(); return r;
+  /* Uygulama hissi: metin seçimi yalnız uygulamada (kabuk ya da ana ekrana
+     eklenmiş PWA) kapalı; tarayıcı sekmesinde referans değerleri
+     kopyalanabilsin. Girdi ve .secilebilir her yerde seçilebilir. */
+  uiEkle('Metin seçimi: tarayıcıda açık, uygulamada kapalı (girdi ve .secilebilir açık); esneme yok', 'auto|none|text|text|none|none', await sayfa.evaluate(() => {
+    const g = (el) => getComputedStyle(el).userSelect || getComputedStyle(el).webkitUserSelect;
+    const i = document.createElement('input'), k = document.createElement('div'); k.className = 'secilebilir'; k.textContent = 'KOD';
+    document.body.append(i, k);
+    const tarayici = g(document.body);
+    document.documentElement.classList.add('yerel');
+    const r = [tarayici, g(document.body), g(i), g(k), getComputedStyle(document.documentElement).overscrollBehaviorY, getComputedStyle(document.body).overscrollBehaviorY].join('|');
+    document.documentElement.classList.remove('yerel'); i.remove(); k.remove(); return r;
+  }));
+  /* Danışan formu: "Hatırlatma yok" (0) kaydediliyordu ama `|| 21` ile 21'e
+     dönüyordu; o danışan kilit ekranı bildirimine de sayılıyordu. */
+  uiEkle('Danışan formu: "Hatırlatma yok" kaydediliyor, takip günü yok, form 0 gösteriyor', '0|null|0', await sayfa.evaluate(() => {
+    const c = DA.state().clients.find((x) => x.id === 'c1'), eski = c.aralik;
+    DA.actions.clientEdit({ dataset: { id: 'c1' } });
+    const f = document.querySelector('#sheet form[data-form=client]');
+    if (!f) return 'form yok';
+    f.querySelector('select[name=aralik]').value = '0';
+    DA.forms.client(f);
+    const r = c.aralik + '|' + DA.takipTarihi(c);
+    DA.actions.clientEdit({ dataset: { id: 'c1' } });
+    const sec = (document.querySelector('#sheet select[name=aralik]') || {}).value;
+    DA.closeSheet(); c.aralik = eski; DA.save(); DA.render(false);
+    return r + '|' + sec;
+  }));
+  /* Yedekten gelen aralık sayıya çevrilir: metin olarak gelirse HTML'e
+     kaçırılmadan basılıyordu (ana sayfa) ve tarih hesabında metin
+     birleştirmesi yapıyordu. Geçerli: 0–365 tam sayı. */
+  uiEkle('Kayıt denetimi: takip aralığı sayı (0–365), değilse atılır', 'yok|14|0|yok|yok', await sayfa.evaluate(() =>
+    ['<img src=x onerror=alert(1)>', '14', 0, -5, 9999].map((a) => {
+      const v = DA.veriDenetle({ clients: [{ id: 'x', name: 'A', aralik: a }] }).clients[0].aralik;
+      return v === undefined ? 'yok' : v; }).join('|')));
+  /* Tarihsiz ölçüm kilo grafiğinde NaN üretip çizgiyi bozuyordu. */
+  uiEkle('Kilo grafiği: tarihsiz ölçüm çizgiyi bozmuyor (NaN yok)', 'false|true', await sayfa.evaluate(() => {
+    const S = DA.state();
+    S.clients.push({ id: 'nan1', name: 'Tarihsiz', sex: 'K', h: 160, meas: [{ id: 'n1', d: '2026-01-01', w: 60 }, { id: 'n2', d: '', w: 59 }, { id: 'n3', d: '2026-02-01', w: 58 }] });
+    location.hash = 'danisan/nan1'; DA.render(false);
+    const svg = DA.$('#app .chart');
+    const r = (svg ? /NaN/.test(svg.outerHTML) : 'grafik yok') + '|' + !!svg;
+    S.clients = S.clients.filter((c) => c.id !== 'nan1'); DA.save(); location.hash = 'ana'; DA.render(false);
+    return r;
   }));
 
   /* ---- yazı boyutu (Ayarlar → Görünüm) ----
@@ -3870,7 +3959,7 @@ function ornekDurum(tema) {
   await gv.goto(B + '#/menu/' + menuId, { waitUntil: 'domcontentloaded' });
   await gv.waitForFunction(() => window.DA && DA.state);
   await gv.evaluate(() => DA.need(['porsiyonBesin', 'hedef']));
-  await gv.waitForTimeout(150);
+  await gv.waitForFunction(() => /Özel Besin Adı/.test(document.querySelector('#app').textContent), null, { timeout: 5000 }).catch(() => {});
   uiEkle('Denetimden sonra menüdeki besin bağı korunuyor', true,
     await gv.evaluate(() => /Özel Besin Adı/.test(document.querySelector('#app').textContent)));
 
@@ -3884,7 +3973,9 @@ function ornekDurum(tema) {
   await gv.evaluate(() => { DA.replaceState({}); });
   await yukle(zehir('b'));
   await gv.click('[data-act=restoreReplace]');
-  await gv.waitForTimeout(150);
+  /* Sabit 150 ms bekleme paralel koşuda yetmiyor, denetim eski durumu
+     okuyordu: onay sayfası kapanana (kayıt yerine geçene) kadar beklenir. */
+  await gv.waitForFunction(() => !document.querySelector('[data-act=restoreReplace]'), null, { timeout: 10000 }).catch(() => {});
   const d2 = await denetimSonucu();
   uiEkle('Üzerine yaz: kimlikler güvenli', true, d2.kimlikTemiz && d2.sayi >= 6);
   uiEkle('Üzerine yaz: javascript: favorisi atıldı', '#/hesapla/bki', d2.fav);
@@ -3894,7 +3985,7 @@ function ornekDurum(tema) {
   await gv.evaluate(() => { DA.replaceState({ clients: [{ id: 'temiz1', name: 'Temiz', sex: 'E', h: 170, meas: [] }] }); });
   await yukle(zehir('c'));
   await gv.click('[data-act=restoreMerge]');
-  await gv.waitForTimeout(150);
+  await gv.waitForFunction(() => !document.querySelector('[data-act=restoreMerge]'), null, { timeout: 10000 }).catch(() => {});
   const d3 = await denetimSonucu();
   uiEkle('Birleştir: kimlikler güvenli', true, d3.kimlikTemiz);
   uiEkle('Birleştir: kayıtlar eklendi', true, await gv.evaluate(() => DA.state().clients.length === 2));
@@ -4043,7 +4134,7 @@ function ornekDurum(tema) {
   await ks.waitForFunction(() => window.DA && DA.state && DA.kasa);
   const GIZLI = 'Gizli Danışan Örnek';
   const k1 = await ks.evaluate(async (ad) => {
-    DA.replaceState({ clients: [{ id: 'k1', name: ad, sex: 'K', h: 160, meas: [{ id: 'm', d: '2026-01-01', w: 60 }] }], ui: { theme: 'dark' } });
+    DA.replaceState({ clients: [{ id: 'k1', name: ad, sex: 'K', h: 160, meas: [{ id: 'm', d: '2026-01-01', w: 60 }] }], ui: { theme: 'dark', yazi: 'cokbuyuk' } });
     await DA.depoAnlik(true);                       /* kilitten önce düz metin kopya */
     const once = (await DA.depoListe()).some((x) => String(x.json).indexOf(ad) >= 0);
     const kod = await DA.kasa.kur('dogru-parola-1');
@@ -4072,7 +4163,11 @@ function ornekDurum(tema) {
     const kopya = alindi + '/' + ((await DA.depoListe()).length === once);
     const o = { kopya, ekran: document.body.classList.contains('kasa-kilitli'), bellek: DA.state().clients.length,
       sizinti: document.body.innerText.indexOf(ad) >= 0, tema: document.documentElement.getAttribute('data-theme'),
-      sekmeGizli: getComputedStyle(document.querySelector('#tabs')).display === 'none' };
+      sekmeGizli: getComputedStyle(document.querySelector('#tabs')).display === 'none',
+      /* kilit kartında ad zaten başlık; büyük başlık kartı aşağı itiyordu */
+      buyukBaslik: !!document.querySelector('.buyuk-bas') || document.body.classList.contains('buyuk-baslik'),
+      /* yazı boyutu da tema gibi şifresiz taşınır: parola ekranı Normal boyda kalıyordu */
+      yazi: document.documentElement.getAttribute('data-yazi') };
     /* başka adrese gitmek kilidi aşmaz */
     location.hash = 'danisan/k1'; DA.render(false);
     o.adresKilitli = !!document.querySelector('.kilit-ekran') && document.body.innerText.indexOf(ad) < 0;
@@ -4090,6 +4185,8 @@ function ornekDurum(tema) {
   uiEkle('Kilit: kilitliyken bellek boş', 0, k2.bellek);
   uiEkle('Kilit: kilitliyken ekranda danışan adı yok', false, k2.sizinti);
   uiEkle('Kilit: kilit ekranı seçili temada', 'dark', k2.tema);
+  uiEkle('Kilit: kilit ekranında büyük başlık yok', false, k2.buyukBaslik);
+  uiEkle('Kilit: kilit ekranı seçili yazı boyutunda', 'cokbuyuk', k2.yazi);
   uiEkle('Kilit: sekme çubuğu gizli', true, k2.sekmeGizli);
   uiEkle('Kilit: başka adres kilidi aşmıyor', true, k2.adresKilitli);
   uiEkle('Kilit: kilitliyken kayıt diske yazılmıyor', 'false/true', k2.kayit);
@@ -4129,6 +4226,24 @@ function ornekDurum(tema) {
   uiEkle('Kilit: yanlış parolada veri açılmıyor', 0, yanlisSonra);
   uiEkle('Kilit: doğru parolada veri geliyor', GIZLI, k3.ad);
   uiEkle('Kilit: açılınca sekmeler görünüyor', true, k3.sekme);
+  /* Kurtarma kodu uygulamada da seçilebilir olmalı: pano başarısız olunca
+     "elle seç" deniyor. .kurtarma-kod zaten user-select:all taşıyor (dokununca
+     kodun tamamı seçilir); inceleme bunu kaçırmıştı, test bu davranışı
+     korur. Ayrı sayfa: kod yenilenirse yukarıdaki kurtarma testlerinin kodu
+     geçersiz kalır. */
+  {
+    const kk = await tarayici.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    await kk.goto(B + '#/ana', { waitUntil: 'domcontentloaded' });
+    await kk.waitForFunction(() => window.DA && DA.forms && DA.forms.kasaKur);
+    const secilir = await kk.evaluate(async () => {
+      document.documentElement.classList.add('yerel');
+      await DA.forms.kasaKur({ p1: { value: 'parola-1234' }, p2: { value: 'parola-1234' } });
+      const e = document.querySelector('#kurtarmaKod');
+      return e ? (getComputedStyle(e).userSelect || getComputedStyle(e).webkitUserSelect) : 'kod yok';
+    });
+    await kk.close();
+    uiEkle('Kilit: kurtarma kodu uygulamada da seçilebilir (tamamı seçilir)', 'all', secilir);
+  }
   uiEkle('Kilit: açıkken yapılan kayıt da şifreli', false, k3.diskDuz);
   uiEkle('Kilit: yanlış eski parolayla değiştirilemiyor', 'yanlis', k3.yanlisEski);
   uiEkle('Kilit: kilitle → bellek boş, kilit ekranı', '0/true', k3.kilitlendi);
@@ -4497,6 +4612,11 @@ function ornekDurum(tema) {
     /* makro yığın: protein 22,525 g × 4 / 432 kcal = %20,86 → "%21" */
     const yg = document.querySelector('#anYigin');
     o.yigin = (yg ? /protein %21,/.test(yg.getAttribute('aria-label')) : 'yok') + '|' + document.querySelectorAll('#anYigin i').length;
+    /* Dilim genişlikleri kaynaktan elle: KH 8,06+0,5+4,875+25 = 38,435 g,
+       yağ 6,98+12+0,165+1 = 20,145 g. Enerji payları %20,856 / %35,588 /
+       %41,969 (toplam %98,413, posa vb. payı dışarıda); dilimler toplama
+       bölünür: %21,2 / %36,2 / %42,6. Varlık değil boyut ölçülür. */
+    o.yiginEn = Array.from(document.querySelectorAll('#anYigin i')).map((i) => i.className + ':' + i.style.width).join('|');
     o.kisiYazi = (document.querySelector('#anKisi') || {}).textContent;
     o.uyg = !!document.querySelector('#anUyg');
     const sec = document.querySelector('select[data-change=analizKatki]'); sec.value = 'ca'; DA.live.analizKatki(sec);
@@ -4582,6 +4702,7 @@ function ornekDurum(tema) {
   uiEkle('Analiz ekranı: kalsiyum satırı (en az, üst/alt uç, hedef)', '≥ 499mg | %50 alt uca %53 950–1000 PRI', an.ca);
   uiEkle('Analiz: karşılama çubuğu (Ca, %0–150 ölçeği, düşük)', 'kars bad|33.3%', an.kars);
   uiEkle('Analiz: makro yığın çubuğu', 'true|3', an.yigin);
+  uiEkle('Analiz: makro yığın dilim genişlikleri (elle hesap)', 'p:21.2%|c:36.2%|f:42.6%', an.yiginEn);
   uiEkle('Analiz ekranı: PRI altında kırmızı, AI altında nötr, sodyum üst hedef', 'badge bad|badge info|badge ok', an.caTon + '|' + an.kTon + '|' + an.naTon);
   uiEkle('Analiz: renk eşiği (PRI 1, 0,7, 0,69; AI 0,5; üst hedef 0,9, 1,2)', 'ok,warn,bad,info,ok,warn', an.rozet);
   uiEkle('Analiz: eksik toplamda "düşük" denmiyor', true, an.dusukEksik);
