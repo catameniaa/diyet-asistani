@@ -313,6 +313,20 @@
   }
   const MAKRO_ROZET = { alt: '<span class="badge warn">altında</span>', ust: '<span class="badge warn">üstünde</span>', uygun: '<span class="badge ok">uygun</span>' };
 
+  /* Enerji dağılımı tek çubukta: üç yüzdeyi tablodan okumak yerine oran bir
+     bakışta. Genişlikler üçünün toplamına göre (enerji BLS'nin kendi
+     katsayılarıyla hesaplandığı için toplam tam 100 olmayabilir); yazı
+     gerçek E% değerini verir. */
+  function makroYigin(t, e) {
+    if (!(e > 0)) return '';
+    const p = t.prot.t * 4 / e * 100, c = t.kh.t * 4 / e * 100, f = t.yag.t * 9 / e * 100, top = p + c + f;
+    if (!(top > 0)) return '';
+    const g = (x) => (x / top * 100).toFixed(1) + '%';
+    return '<div class="makro-yigin mt-s" id="anYigin" role="img" aria-label="Enerji dağılımı: protein %' + fmt(p, 0) + ', karbonhidrat %' + fmt(c, 0) + ', yağ %' + fmt(f, 0) + '">' +
+      '<i class="p" style="width:' + g(p) + '"></i><i class="c" style="width:' + g(c) + '"></i><i class="f" style="width:' + g(f) + '"></i></div>' +
+      '<div class="makro-yigin-et tiny"><span class="p">Protein %' + fmt(p, 0) + '</span><span class="c">KH %' + fmt(c, 0) + '</span><span class="f">Yağ %' + fmt(f, 0) + '</span></div>';
+  }
+
   function ozetKart(A, ki) {
     const t = A.top, e = t.kcal.t;
     return '<div class="card"><h2 style="margin-top:0">Enerji ve makro dağılımı</h2>' +
@@ -320,6 +334,7 @@
       '<div class="stat"><div class="v">' + yaz(t.prot.t) + DA.birim('g') + '</div><div class="l">protein</div></div>' +
       '<div class="stat"><div class="v">' + yaz(t.yag.t) + DA.birim('g') + '</div><div class="l">yağ</div></div>' +
       '<div class="stat"><div class="v">' + yaz(t.kh.t) + DA.birim('g') + '</div><div class="l">KH</div></div></div>' +
+      makroYigin(t, e) +
       '<div class="scrollx mt-s"><table class="t" id="anMakro"><thead><tr><th>Öge</th><th class="n">' + (A.G > 1 ? 'Ort.' : 'Menü') + '</th><th class="n">TÜBER</th><th class="n">Durum</th></tr></thead><tbody>' +
       makroSatirlar(A, ki).map((r) => '<tr><td>' + r.ad + '</td><td class="n">' + r.deger + '</td><td class="n muted">' + r.hedef + '</td><td class="n">' +
         (MAKRO_ROZET[r.durum] || '—') + '</td></tr>').join('') +
@@ -355,7 +370,11 @@
           '<span class="tiny muted" style="display:block">alt uca %' + fmt(r.oranA * 100, 0) + '</span>';
       /* Hedef yüzdenin altında küçük yazılır: dört sütun 390 px'lik ekrana
          sığmıyor, yüzde sütunu kaydırmanın dışında kalıyordu. */
-      return '<tr data-k="' + o.k + '"><td>' + esc(o.ad) + (x.n < x.N && r.veri ? '<span class="tiny muted" style="display:block">' + (x.N - x.n) + '/' + x.N + ' besinde veri yok</span>' : '') +
+      /* Karşılama çubuğu: rozetteki yüzdeyi göz bir bakışta tarasın. Ölçek
+         %0–150, çentik %100'de; renk rozetle aynı karardan (durum). */
+      const cubuk = r.veri && r.oran != null ? '<span class="kars ' + r.durum + '" aria-hidden="true"><i style="width:' +
+        (Math.min(1.5, r.oran) / 1.5 * 100).toFixed(1) + '%"></i></span>' : '';
+      return '<tr data-k="' + o.k + '"><td>' + esc(o.ad) + cubuk + (x.n < x.N && r.veri ? '<span class="tiny muted" style="display:block">' + (x.N - x.n) + '/' + x.N + ' besinde veri yok</span>' : '') +
         '</td><td class="n">' + (r.veri ? miktar(o, x) : '—') + '</td><td class="n">' + yuzde + ul +
         '<span class="tiny muted" style="display:block">' + hedef + '</span></td></tr>';
     });
@@ -397,7 +416,7 @@
     const e = A.top.kcal.t;
     return '<details class="acc"><summary>Besin gruplarına göre</summary><div class="body"><div class="scrollx"><table class="t" id="anGrup"><thead><tr>' +
       '<th>Grup</th><th class="n">kcal</th><th class="n">%</th><th class="n">P (g)</th></tr></thead><tbody>' +
-      A.grup.map((g) => '<tr><td>' + esc(g.ad) + (g.kaynak ? '<span class="tiny muted" style="display:block">' + esc(g.kaynak) + ' · ' + g.n + ' besin</span>' : '') +
+      A.grup.map((g) => '<tr><td><span class="gnokta grp-' + DA.besinIkonAdi(g.ad) + '" aria-hidden="true"></span>' + esc(g.ad) + (g.kaynak ? '<span class="tiny muted" style="display:block">' + esc(g.kaynak) + ' · ' + g.n + ' besin</span>' : '') +
         '</td><td class="n">' + fmt(g.kcal, 0) + '</td><td class="n">' + (e > 0 ? '%' + fmt(g.kcal / e * 100, 0) : '—') + '</td><td class="n">' +
         fmt(g.prot, 1) + '</td></tr>').join('') +
       '</tbody></table></div><p class="muted tiny" style="margin-bottom:0">Her kaynağın kendi grubu: BLS ana grupları, uygulama listesinin ' +

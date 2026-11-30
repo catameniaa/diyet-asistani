@@ -510,7 +510,9 @@
       : /meyve/.test(k) ? 'apple' : /kuruyemiş|yağlı tohum|tohum/.test(k) ? 'badem' : /yağ|şeker|tatlı/.test(k) ? 'treat'
       : /içecek/.test(k) ? 'bardak' : 'bowl';
   };
-  DA.besinIkon = (cat) => '<span class="ic bg" aria-hidden="true">' + DA.icon(DA.besinIkonAdi(cat)) + '</span>';
+  /* Simge grubun rengini taşır (grp-*): liste taranırken grup bir bakışta
+     seçilsin. Yanında besin adı ve kategori yazısı hep var. */
+  DA.besinIkon = (cat) => { const ad = DA.besinIkonAdi(cat); return '<span class="ic bg grp-' + ad + '" aria-hidden="true">' + DA.icon(ad) + '</span>'; };
   const OGUN_IKON = { kahvalti: 'sun', ara1: 'apple', ogle: 'bowl', ara2: 'badem', aksam: 'aksam', gece: 'ay',
     'Kahvaltı': 'sun', 'Kuşluk': 'apple', 'Öğle': 'bowl', 'İkindi': 'badem', 'Akşam': 'aksam', 'Gece ara öğünü': 'ay', 'Gece': 'ay' };
   DA.ogunIkon = (k) => '<span class="oi" aria-hidden="true">' + DA.icon(OGUN_IKON[k] || 'bowl') + '</span>';

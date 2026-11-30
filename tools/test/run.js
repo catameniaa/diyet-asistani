@@ -525,9 +525,66 @@ function ornekDurum(tema) {
   await sayfa.setViewportSize({ width: 375, height: 812 });
   const gd = await sayfa.evaluate(async () => {
     const o = {}, S = DA.state();
+    const bekle = (k) => new Promise((ok) => { const t0 = Date.now(); (function d() { if (k() || Date.now() - t0 > 4000) ok(); else setTimeout(d, 20); })(); });
     const eksen = (svg) => { const d = document.createElement('div'); d.innerHTML = svg;
       return Array.from(d.querySelectorAll('text[x="30"]')).map((t) => parseFloat(t.textContent.replace(',', '.'))).sort((a, b) => a - b).join(','); };
     o.eksen = eksen(DA.chartSvg([{ t: 0, y: 78 }, { t: 1, y: 74.9 }], 'kg', 68)) + '|' + eksen(DA.chartSvg([{ t: 0, y: 60 }, { t: 1, y: 65 }], 'kg'));
+    /* grafik: alan dolgusu ve son değer etiketi */
+    { const d = document.createElement('div'); d.innerHTML = DA.chartSvg([{ t: 0, y: 78 }, { t: 1, y: 74.9 }], 'kg', 68);
+      o.grafik = !!d.querySelector('path.alan') + '|' + (d.querySelector('text.son') || {}).textContent; }
+    /* menü: önce öğünler, sonra değerlendirme kartları */
+    location.hash = 'menu/mm'; DA.render(false);
+    { const tum = Array.from(document.querySelectorAll('#app *')), og = tum.indexOf(document.querySelector('#app .ogun-bas')),
+        sect = tum.findIndex((el) => el.classList.contains('sect') && el.textContent === 'Değerlendirme');
+      o.menuSira = og >= 0 && sect > og; }
+    /* hesaplayıcı: kısa alanlar yan yana; sonuç kartı görünmezken alt çubuk */
+    /* Adres değişince hashchange sonradan gelip ekranı yeniden çiziyordu;
+       araya konan boşluk siliniyordu. Olay gelene kadar beklenir. */
+    await DA.need(['pal']);
+    await new Promise((ok) => {
+      /* önceki adres atamalarının olayları da sırada: yalnız bu adresinki */
+      const f = (e) => { if (/hesapla\/enerji$/.test(e.newURL)) { removeEventListener('hashchange', f); setTimeout(ok, 0); } };
+      addEventListener('hashchange', f); location.hash = 'hesapla/enerji';
+    });
+    window.scrollTo(0, 0);
+    /* hesaplayıcı verisi tembel yüklenir: önce iskelet, sonra form çizilir */
+    await bekle(() => DA.$('#calcOut .res.hl') && DA.$('#sonucCubuk'));
+    o.izgara = Array.from(document.querySelectorAll('#app .alan-izgara.n3 input')).map((i) => i.name).join(',');
+    const cub = () => DA.$('#sonucCubuk');
+    /* sıkışan formda sonuç ilk ekrana sığıyor; kartı ekran dışına itmek için ara boşluk */
+    const ara = document.createElement('div'); ara.style.height = '2000px'; DA.$('#calcOut').before(ara);
+    /* Yük altında (paralel mutasyon koşuları) önceki ekranlardan kalan bir
+       tembel yükleme geç bitip ekranı yeniden çiziyordu: boşluk siliniyor,
+       yeni çubuk "görünür" başlıyor, test ilgisiz değişikliklerde
+       kırılıyordu. Boşluk silinirse yeniden konur; durum, koşulun sağlandığı
+       anda okunur (koşulla okuma arasında çizim girmesin). */
+    let gizliyken = null, gorunurken = null;
+    await bekle(() => {
+      if (!ara.isConnected && DA.$('#calcOut')) DA.$('#calcOut').before(ara);
+      const c = cub();
+      if (c && c.dataset.gorunur === '0') gizliyken = !c.hidden + '|' + (c.querySelector('.l') || {}).textContent;
+      return gizliyken != null;
+    });
+    DA.$('#calcOut').scrollIntoView();
+    await bekle(() => {
+      const c = cub(), k = DA.$('#calcOut');
+      if (k && k.getBoundingClientRect().top > innerHeight) k.scrollIntoView();
+      if (c && c.dataset.gorunur === '1') gorunurken = c.hidden;
+      return gorunurken != null;
+    });
+    o.cubuk = gizliyken + '|' + gorunurken;
+    ara.remove(); window.scrollTo(0, 0);
+    /* danışan: bölüm çipleri; atlanan bölüm seçili */
+    location.hash = 'danisan/c1'; DA.render(false);
+    const bz = document.querySelector('#bolumGez'), olc = document.getElementById('dOlcum');
+    if (bz && olc) { olc.scrollIntoView(); DA.bolumIsaretle(); }
+    o.bolum = (bz ? bz.querySelectorAll('.chip').length : 0) + '|' + ((bz && bz.querySelector('.chip.on')) || {}).textContent;
+    window.scrollTo(0, 0);
+    /* besin grubu rengi: Tahıl & Ekmek simgesi --grp-tah */
+    location.hash = 'besin'; DA.render(false);
+    { const ic = document.querySelector('#app .ic.grp-tahil'), r = document.createElement('i');
+      r.style.color = 'var(--grp-tah)'; document.body.appendChild(r);
+      o.grupRenk = !!ic && getComputedStyle(ic).color === getComputedStyle(r).color && getComputedStyle(r).color !== getComputedStyle(document.body).color; r.remove(); }
     /* bulunamayan kayıt: düz kart yerine boş durum ve çıkış düğmesi */
     o.yok = ['liste/yok-boyle', 'menu/yok-boyle', 'danisan/yok-boyle'].map((h) => {
       location.hash = h; DA.render(false);
@@ -571,6 +628,12 @@ function ornekDurum(tema) {
   });
   await sayfa.setViewportSize({ width: 430, height: 930 });
   uiEkle('Kilo grafiği ekseni yuvarlak değerlerde', '65,70,75,80|57.5,60,62.5,65,67.5', gd.eksen);
+  uiEkle('Kilo grafiği: alan dolgusu ve son değer', 'true|74,9', gd.grafik);
+  uiEkle('Menü: önce öğünler, sonra değerlendirme', true, gd.menuSira);
+  uiEkle('Hesaplayıcı: yaş, boy, kilo yan yana', 'age,h,w', gd.izgara);
+  uiEkle('Hesaplayıcı: sonuç kartı görünmezken alt çubukta', 'true|Hedef enerji|true', gd.cubuk);
+  uiEkle('Danışan: bölüm çipleri, atlanan bölüm seçili', '6|Ölçümler', gd.bolum);
+  uiEkle('Besin grubu rengi simgede', true, gd.grupRenk);
   uiEkle('Bulunamayan kayıt: boş durum ve geri düğmesi', 'Liste bulunamadı|#/liste;Menü bulunamadı|#/menu;Danışan bulunamadı|#/danisan', gd.yok);
   uiEkle('Uzun danışan adı listeyi yana taşırmıyor (375 px)', 0, gd.tasma);
   uiEkle('Staj: PDF düğmesi kartın sağında', true, gd.staj);
@@ -844,6 +907,7 @@ function ornekDurum(tema) {
     '--pri', '--pri-2', '--pri-ink', '--pri-soft', '--pri-line', '--acc', '--acc-soft', '--ok', '--ok-bg', '--warn', '--warn-bg',
     '--bad', '--bad-bg', '--info', '--info-bg', '--grad-a', '--grad-b', '--hero-a', '--hero-b', '--hero-c', '--hero-kenar',
     '--hero-ink', '--hero-ink-2', '--hero-mute', '--hero-yuzey', '--hero-cizgi', '--hero-iz', '--hero-vurgu', '--hero-gun', '--doku',
+    '--grp-sut', '--grp-et', '--grp-bak', '--grp-tah', '--grp-seb', '--grp-mey', '--grp-kur', '--grp-yag', '--grp-ice',
     '--cam', '--parlak', '--parilti', '--zemin-tepe', '--zemin-kose', '--zemin-ust', '--zemin-alt', '--sh-1', '--sh-2', '--sh-3',
     '--kart-isik', '--iz', 'color-scheme'];
   const tokenOku = (pg) => pg.evaluate((T) => { const cs = getComputedStyle(document.documentElement);
@@ -4224,6 +4288,12 @@ function ornekDurum(tema) {
     o.caTon = (document.querySelector('#anMikro tr[data-k="ca"] .badge') || {}).className;
     o.naTon = (document.querySelector('#anMikro tr[data-k="na"] .badge') || {}).className;
     o.kTon = (document.querySelector('#anMikro tr[data-k="k"] .badge') || {}).className;
+    /* karşılama çubuğu: Ca ≥ 499 / 1000 (aralıkta üst uç) = 0,499 → %0–150 ölçekte 33,3; PRI %70 altı: bad */
+    const kc = document.querySelector('#anMikro tr[data-k="ca"] .kars');
+    o.kars = kc ? kc.className + '|' + kc.firstChild.style.width : 'yok';
+    /* makro yığın: protein 22,525 g × 4 / 432 kcal = %20,86 → "%21" */
+    const yg = document.querySelector('#anYigin');
+    o.yigin = (yg ? /protein %21,/.test(yg.getAttribute('aria-label')) : 'yok') + '|' + document.querySelectorAll('#anYigin i').length;
     o.kisiYazi = (document.querySelector('#anKisi') || {}).textContent;
     o.uyg = !!document.querySelector('#anUyg');
     const sec = document.querySelector('select[data-change=analizKatki]'); sec.value = 'ca'; DA.live.analizKatki(sec);
@@ -4307,6 +4377,8 @@ function ornekDurum(tema) {
   uiEkle('Analiz: hedefler ve UL (aralık, g→mg, enerjiye bağlı, mg→µg, biçime özel)',
     '950|1000|PRI|11-16|2000|0.72|11.88|600|3000|1000|undefined|undefined|undefined', an.hedef);
   uiEkle('Analiz ekranı: kalsiyum satırı (en az, üst/alt uç, hedef)', '≥ 499mg | %50 alt uca %53 950–1000 PRI', an.ca);
+  uiEkle('Analiz: karşılama çubuğu (Ca, %0–150 ölçeği, düşük)', 'kars bad|33.3%', an.kars);
+  uiEkle('Analiz: makro yığın çubuğu', 'true|3', an.yigin);
   uiEkle('Analiz ekranı: PRI altında kırmızı, AI altında nötr, sodyum üst hedef', 'badge bad|badge info|badge ok', an.caTon + '|' + an.kTon + '|' + an.naTon);
   uiEkle('Analiz: renk eşiği (PRI 1, 0,7, 0,69; AI 0,5; üst hedef 0,9, 1,2)', 'ok,warn,bad,info,ok,warn', an.rozet);
   uiEkle('Analiz: eksik toplamda "düşük" denmiyor', true, an.dusukEksik);
@@ -4553,7 +4625,14 @@ function ornekDurum(tema) {
     let kotu = 0, tasma = 0;
     for (const r of ROTALAR) {
       await p.goto(B + r, { waitUntil: 'domcontentloaded' });
-      await p.waitForTimeout(150);
+      /* Sabit 150 ms bekleme yükte yetmiyordu: açılış depoyu denetlerken
+         kök ekran henüz çizilmemiş, "boş" sayılıyordu. Ekran (iskeleti
+         değil, kendisi) çizilene kadar beklenir; çizilmezse aşağıdaki
+         denetim "boş" der. */
+      await p.waitForFunction(() => {
+        const a = document.querySelector('#app');
+        return a && a.innerHTML.length >= 40 && !a.querySelector('.skel') && document.querySelector('#title');
+      }, null, { timeout: 5000 }).catch(() => {});
       const durum = await p.evaluate(() => ({
         baslik: (document.querySelector('#title') || {}).textContent || null,
         cokme: Array.from(document.querySelectorAll('#app .card b')).some((x) => x.textContent.includes('ters gitti')),

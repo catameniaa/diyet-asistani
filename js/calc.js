@@ -202,6 +202,49 @@
     return '<label class="fld"><span>' + esc(f.l) + '</span><input type="text" inputmode="decimal" autocomplete="off" name="' + f.k + '" placeholder="' + esc(f.ph) + '" value="' + esc(v) + '" data-live="calc"></label>';
   }
 
+  /* Kısa sayı alanları yan yana: yaş, boy, kilo alt alta üç tam satır
+     kaplıyor, sonuç ekranın çok altında kalıyordu. Etiketi kısa ardışık
+     sayı alanları ikili/üçlü ızgaraya girer (4 → 2 + 2, 5 → 3 + 2). */
+  const KISA_ETIKET = 12;
+  function alanlarHtml(fields, pf) {
+    const kisa = (f) => (!f.t || f.t === 'num') && String(f.l || '').length <= KISA_ETIKET;
+    const out = [];
+    for (let i = 0; i < fields.length;) {
+      if (!kisa(fields[i])) { out.push(fieldHtml(fields[i], pf[fields[i].k])); i++; continue; }
+      let j = i;
+      while (j < fields.length && kisa(fields[j])) j++;
+      const grup = fields.slice(i, j);
+      for (let k = 0; k < grup.length;) {
+        const kalan = grup.length - k, n = kalan === 4 ? 2 : Math.min(3, kalan);
+        const g = grup.slice(k, k + n);
+        out.push(n === 1 ? fieldHtml(g[0], pf[g[0].k]) : '<div class="alan-izgara n' + n + '">' + g.map((f) => fieldHtml(f, pf[f.k])).join('') + '</div>');
+        k += n;
+      }
+      i = j;
+    }
+    return out.join('');
+  }
+
+  /* Sonuç çubuğu: form uzunken birincil sonuç (vurgulu satır) ekranın
+     altında görünmüyordu. Sonuç kartı ekran dışındayken alt çubukta durur;
+     dokununca karta kaydırır. */
+  let _gozcu = null;
+  function sonucCubugu() {
+    const out = DA.$('#calcOut'), cubuk = DA.$('#sonucCubuk');
+    if (!out || !cubuk) return;
+    const hl = out.querySelector('.res.hl');
+    cubuk.hidden = !hl || cubuk.dataset.gorunur === '1';
+    if (hl) cubuk.innerHTML = '<span class="l">' + esc(hl.querySelector('.l').textContent) + '</span><span class="v">' + hl.querySelector('.v').innerHTML + '</span>';
+  }
+  function gozcuKur() {
+    if (_gozcu) { _gozcu.disconnect(); _gozcu = null; }
+    const out = DA.$('#calcOut'), cubuk = DA.$('#sonucCubuk');
+    if (!out || !cubuk || !window.IntersectionObserver) return;
+    _gozcu = new IntersectionObserver((e) => { cubuk.dataset.gorunur = e[0].isIntersecting ? '1' : '0'; sonucCubugu(); });
+    _gozcu.observe(out);
+  }
+  DA.actions.sonucaGit = () => { const o = DA.$('#calcOut'); if (o) o.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+
   function readValues(form, c) {
     const v = {};
     c.fields.forEach((f) => {
@@ -273,6 +316,7 @@
     ['sex', 'age', 'h', 'w', 'waist'].forEach((k) => { if (v[k] != null && (k === 'sex' || isFinite(v[k]))) p[k] = v[k]; });
     DA.save();
     DA.$('#calcOut').innerHTML = resultHtml(c, v);
+    sonucCubugu();
   };
   DA.actions.saveToClient = () => {
     if (!curClient || !lastRes) return DA.toast('Önce değerleri gir');
@@ -367,9 +411,10 @@
     return {
       title: c.title, tab: DA.calcSection(c.id), back: q.get('c') ? 'danisan/' + q.get('c') : DA.calcSection(c.id),
       ico: c.ico, fav: { h: '#/hesapla/' + c.id, t: c.title, ico: c.ico },
-      html: clientLine + '<form class="card" data-calc="' + c.id + '" onsubmit="return false">' + c.fields.map((f) => fieldHtml(f, pf[f.k])).join('') + '</form><div class="card" id="calcOut" role="region" aria-live="polite" aria-label="Hesap sonucu"></div>' +
-        (typeof c.help === 'function' ? c.help() : (c.help || '')),
-      mount(app) { const form = DA.$('form[data-calc]', app); DA.$('#calcOut').innerHTML = resultHtml(c, readValues(form, c)); }
+      html: clientLine + '<form class="card" data-calc="' + c.id + '" onsubmit="return false">' + alanlarHtml(c.fields, pf) + '</form><div class="card" id="calcOut" role="region" aria-live="polite" aria-label="Hesap sonucu"></div>' +
+        (typeof c.help === 'function' ? c.help() : (c.help || '')) +
+        '<button class="sonuc-cubuk" id="sonucCubuk" data-act="sonucaGit" data-gorunur="1" aria-label="Sonuca git" hidden></button>',
+      mount(app) { const form = DA.$('form[data-calc]', app); DA.$('#calcOut').innerHTML = resultHtml(c, readValues(form, c)); gozcuKur(); sonucCubugu(); }
     };
   };
 })();

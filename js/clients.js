@@ -86,8 +86,13 @@
         '<text class="hedefe" x="' + (W - pr) + '" y="' + (Y(hedef) - 4).toFixed(1) + '" text-anchor="end">hedef ' + fmt(hedef, 1) + '</text>'
       : '';
     const etiket = 'Ölçüm grafiği (' + unit + ')' + (hedef > 0 ? ', hedef ' + fmt(hedef, 1) + ' ' + unit : '');
+    /* Çizginin altı hafif dolgu (seyir alan olarak okunur), son ölçüm
+       değeri noktanın yanında: eksen etiketinden kestirmek gerekmesin. */
+    const son = points[points.length - 1], ilkX = X(points[0].t).toFixed(1), sonX = X(son.t).toFixed(1), taban = (H - pb).toFixed(1);
+    const alan = '<path class="alan" d="' + path + ' L' + sonX + ' ' + taban + ' L' + ilkX + ' ' + taban + ' Z"/>';
+    const sonY = Y(son.y), sonEt = '<text class="son" x="' + sonX + '" y="' + (sonY < pt + 14 ? sonY + 16 : sonY - 8).toFixed(1) + '" text-anchor="end">' + fmt(son.y, 1) + '</text>';
     return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(etiket) + '">' + g + hl +
-      '<path class="ln" d="' + path + '"/>' + dots +
+      alan + '<path class="ln" d="' + path + '"/>' + dots + sonEt +
       '<text x="' + pl + '" y="' + (H - 6) + '">' + fd(t0) + '</text><text x="' + (W - pr) + '" y="' + (H - 6) + '" text-anchor="end">' + fd(t1) + '</text></svg>';
   }
 
@@ -278,18 +283,19 @@
         (last ? istatistik(c, m, last, first, bmi) : '') +
         rozetler(c) + '</div>' +
         '<div class="grid2 mb"><a class="btn sec block" href="#/hesapla/enerji?c=' + c.id + '">Enerji hesapla</a><button class="btn block" data-act="measNew" data-id="' + c.id + '">' + DA.icon('plus') + ' Ölçüm ekle</button></div>' +
+        bolumGezinti() +
         kisayolHtml(c) +
         pediatric(c, m) +
         '<div class="card"><h2>Kilo grafiği</h2>' + chartSvg(wPts, 'kg', c.hedef) + hedefOzet(c, last) +
           (wPts.length >= 2 ? '<a class="btn ghost block mt-s" href="#/ilerleme/' + c.id + '">' + DA.icon('share') + ' İlerleme kartı (görsel)</a>' : '') + '</div>' +
         (DA.sporTakip ? DA.sporTakip.kart(c) : '') +
-        '<div class="sect">Ölçümler</div>' +
+        '<div class="sect" id="dOlcum" data-bolum>Ölçümler</div>' +
         (m.length ? '<div class="list">' + m.slice().reverse().map((x) => '<button class="li" data-act="measEdit" data-id="' + c.id + '" data-mid="' + x.id + '"><span class="grow"><div class="t">' + esc(DA.fdate(x.d)) + '</div><div class="s">' + [x.w ? fmt(x.w, 1) + ' kg' : '', x.h ? fmt(x.h, 0) + ' cm' : '', x.waist ? 'bel ' + fmt(x.waist, 0) : '', x.hip ? 'kalça ' + fmt(x.hip, 0) : '', x.fat ? 'yağ %' + fmt(x.fat, 1) : '', x.kiv ? 'Σ kıvrım ' + fmt(x.kiv, 1) + ' mm' : ''].filter(Boolean).join(' · ') + (x.note ? ' — ' + esc(x.note) : '') + '</div></span></button>').join('') + '</div>' : DA.emptyState('scale', { baslik: 'Henüz ölçüm yok',
           aciklama: 'İlk ölçümü girdikten sonra kilo grafiği, değişim ve hedefe kalan otomatik çıkar.',
           eylem: { act: 'measNew', veri: 'data-id="' + c.id + '"', etiket: 'Ölçüm ekle', ico: 'plus' } })) +
         /* ADIME düzeni (js/dosya.js): değerlendirme → tanı → müdahale → izlem.
            Eskiden ölçümlerden sonra tek bir "Notlar" kutusu vardı. */
-        (DA.dosya ? DA.dosya.degerlendirme(c) + DA.dosya.tani(c) + '<div class="sect">Müdahale</div>' : '') +
+        (DA.dosya ? DA.dosya.degerlendirme(c) + DA.dosya.tani(c) + '<div class="sect" id="dPlan" data-bolum>Müdahale</div>' : '') +
         planHtml(c) +
         (DA.liste ? DA.liste.danisanKarti(c) : '') +
         (DA.dosya ? DA.dosya.mudahale(c) : '') +
@@ -299,6 +305,39 @@
         '<a class="btn block" href="#/yazdir/danisan/' + c.id + '">' + DA.icon('share') + ' Danışan raporu (PDF / Paylaş)</a>'
     };
   };
+  /* Danışan sayfası uzun tek kaydırma: özet, grafik, ölçümler, ADIME dosyası,
+     plan. Üstte yapışkan bölüm çipleri bölüme atlatır; kaydırdıkça bulunulan
+     bölüm seçili görünür. Sekmeye bölmek yerine atlama: her şey yine tek
+     sayfada, yazdırma ve arama bozulmaz. */
+  const BOLUM = [['dOzet', 'Özet'], ['dOlcum', 'Ölçümler'], ['dDeger', 'Değerlendirme'], ['dTani', 'Tanı'], ['dPlan', 'Plan'], ['dIzlem', 'İzlem']];
+  function bolumGezinti() {
+    return '<nav class="bolum-gez chips" id="bolumGez" aria-label="Danışan bölümleri">' + BOLUM.map((b, i) =>
+      '<button class="chip' + (i ? '' : ' on') + '" data-act="bolumeGit" data-hedef="' + b[0] + '">' + b[1] + '</button>').join('') + '</nav>';
+  }
+  DA.actions.bolumeGit = (el) => {
+    const h = el.dataset.hedef === 'dOzet' ? null : document.getElementById(el.dataset.hedef);
+    const yumusak = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (h) h.scrollIntoView({ block: 'start', behavior: yumusak ? 'smooth' : 'auto' }); else window.scrollTo({ top: 0, behavior: yumusak ? 'smooth' : 'auto' });
+  };
+  function bolumIsaretle() {
+    const nav = document.getElementById('bolumGez');
+    if (!nav) return;
+    /* Bölüm, atlanınca durduğu yere (kendi scroll-margin-top'u) geldiyse
+       seçili. Eski sınır "çip şeridinin altı + 30 px" elle seçilmiş bir
+       paydı; şerit yüksekliği yazı boyutuyla değişince atlanan bölüm seçili
+       görünmeyebiliyordu, test de 12 ile 30 arasını ayıramıyordu. */
+    let akt = 'dOzet';
+    BOLUM.slice(1).forEach((b) => {
+      const el = document.getElementById(b[0]);
+      if (!el) return;
+      const pay = parseFloat(getComputedStyle(el).scrollMarginTop) || nav.getBoundingClientRect().bottom;
+      if (el.getBoundingClientRect().top <= pay + 2) akt = b[0];
+    });
+    nav.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.hedef === akt));
+  }
+  window.addEventListener('scroll', bolumIsaretle, { passive: true });
+  DA.bolumIsaretle = bolumIsaretle;
+
   /* Danışana kaydedilmiş değişim listesi planı */
   function planHtml(c) {
     if (!c.plan) return '<div class="card">' + DA.emptyState('swap', { baslik: 'Henüz plan yok',

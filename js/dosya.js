@@ -262,13 +262,13 @@
 
   /* ---- ekran parçaları ---- */
   DA.dosya = {
-    degerlendirme: (c) => '<div class="sect">Değerlendirme</div>' + labKarti(c) +
+    degerlendirme: (c) => '<div class="sect" id="dDeger" data-bolum>Değerlendirme</div>' + labKarti(c) +
       '<div class="card"><h2>Klinik ve öykü</h2>' + metinAlani(c, 'tani') + metinAlani(c, 'ilac') + metinAlani(c, 'beslenme') + '</div>' +
       geriKarti(c),
     /* Bölüm başlığı "Tanı": altındaki kart zaten "Beslenme tanısı" diyor */
-    tani: (c) => '<div class="sect">Tanı</div>' + pesKarti(c),
+    tani: (c) => '<div class="sect" id="dTani" data-bolum>Tanı</div>' + pesKarti(c),
     mudahale: (c) => menuKarti(c) + '<div class="card">' + metinAlani(c, 'oneri') + '</div>',
-    izlem: (c) => '<div class="sect">İzlem</div>' + gorusmeKarti(c) + '<div class="card">' + metinAlani(c, 'gosterge') +
+    izlem: (c) => '<div class="sect" id="dIzlem" data-bolum>İzlem</div>' + gorusmeKarti(c) + '<div class="card">' + metinAlani(c, 'gosterge') +
       '<label class="fld" style="margin-bottom:0"><span>Genel not</span><textarea data-live="clientNote" data-id="' + esc(c.id) +
       '" placeholder="Başka bir yere sığmayan notlar…">' + esc(c.note || '') + '</textarea></label></div>',
 

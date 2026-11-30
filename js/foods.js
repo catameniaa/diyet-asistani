@@ -421,9 +421,9 @@
       '<div class="tiny muted center mt-s">Lif ' + fmt(t.fib, 0) + ' g' + (t.kcal > 0 ? ' · Dağılım: KH %' + fmt(t.c * 4 / t.kcal * 100, 0) + ' · P %' + fmt(t.p * 4 / t.kcal * 100, 0) + ' · Y %' + fmt(t.f * 9 / t.kcal * 100, 0) : '') + '</div></div>' +
       (m.tur === 'geri' ? '<div class="note">24 saatlik geriçağırma: danışanın bir gününde yediklerini besin besin gir. ' +
         'Toplamlar hedefle karşılaştırılır; menü yazım kuralları burada uygulanmaz.</div>' : '') +
-      exchangeCard(t) +
-      (DA.menuKural && m.tur !== 'geri' ? DA.menuKural.kartHtml(m) : '') +
-      mikroKartHtml(m) +
+      /* Önce öğünler: değişim karşılığı, yazım kuralları ve mikro toplam
+         kartları öğünlerin üstündeydi, asıl içerik (menü) ekranın altına
+         itiliyordu. Bu kartlar artık öğünlerden sonra, "Değerlendirme" altında. */
       MEALS.map((k) => {
         const list = m.meals[k] || [], mt = mealTotals(list);
         return '<div class="card"><div class="row between"><h2 class="ogun-bas">' + DA.ogunIkon(k) + k + '</h2><span class="small muted">' + (list.length ? fmt(mt.kcal, 0) + ' kcal' : '') + '</span></div>' +
@@ -438,12 +438,17 @@
           '<div class="grid2 mt-s"><button class="btn sec sm block" data-act="menuAdd" data-m="' + m.id + '" data-k="' + esc(k) + '">' + DA.icon('plus') + ' Besin ekle</button>' +
           '<button class="btn ghost sm block" data-act="menuSablon" data-m="' + m.id + '" data-k="' + esc(k) + '">' + DA.icon('cards') + ' Şablon</button></div></div>';
       }).join('') +
+      '<div class="sect">Değerlendirme</div>' +
+      exchangeCard(t) +
+      (DA.menuKural && m.tur !== 'geri' ? DA.menuKural.kartHtml(m) : '') +
+      mikroKartHtml(m) +
+      '<a class="btn sec block mb" href="#/analiz/' + m.id + '">' + DA.icon('bars') + ' Ayrıntılı besin analizi</a>' +
+      '<div class="sect">Menü bilgisi</div>' +
       '<div class="card"><label class="fld"><span>Menü başlığı</span><input type="text" value="' + esc(m.title) + '" data-live="menuMeta" data-f="title" data-m="' + m.id + '"></label>' +
       '<div class="grid2"><label class="fld"><span>Tarih</span><input type="date" value="' + esc(m.date) + '" data-live="menuMeta" data-f="date" data-m="' + m.id + '"></label>' +
       danisanSecimi(m) + '</div>' +
       '<label class="fld"><span>Notlar / öneriler</span><textarea data-live="menuMeta" data-f="note" data-m="' + m.id + '" placeholder="Su tüketimi, pişirme yöntemi, öneriler…">' + esc(m.note) + '</textarea></label>' +
       '<button class="btn sec block" data-act="menuTarget" data-m="' + m.id + '">Günlük hedefi düzenle (' + fmt(tg.kcal, 0) + ' kcal)</button></div>' +
-      '<a class="btn sec block mb" href="#/analiz/' + m.id + '">' + DA.icon('bars') + ' Ayrıntılı besin analizi</a>' +
       '<div class="grid2"><a class="btn block" href="#/yazdir/menu/' + m.id + '">' + DA.icon('share') + ' PDF / Paylaş</a><button class="btn ghost block" data-act="menuCopy" data-m="' + m.id + '">Kopyala</button></div>' +
       '<button class="btn danger block mt" data-act="menuDelete" data-m="' + m.id + '">Menüyü sil</button>';
     return { title: m.title, tab: 'besin', back: 'menu', html };
