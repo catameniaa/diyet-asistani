@@ -35,7 +35,9 @@
   function makroHtml() {
     return '<table class="t"><tbody>' + V().makro.map((m) =>
       '<tr><td>' + esc(m.n) + '<div class="muted tiny">' + esc(m.s) + '</div></td>' +
-      '<td class="n" style="white-space:nowrap">' + esc(m.v) + '</td></tr>').join('') + '</tbody></table>';
+      /* Değer sütunu gerekirse kırılır: "Vejetaryen olmayanlarla aynı" tek
+         satırda kalmaya zorlanınca büyük yazıda tablo sayfayı yana taşırıyordu. */
+      '<td class="n sarar">' + esc(m.v) + '</td></tr>').join('') + '</tbody></table>';
   }
 
   function porsiyonHtml() {

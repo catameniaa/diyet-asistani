@@ -1161,6 +1161,47 @@ function ornekDurum(tema) {
       g(document.documentElement, 'overscrollBehaviorY'), g(document.body, 'overscrollBehaviorY')].join('|');
     i.remove(); return r;
   }));
+
+  /* ---- yazı boyutu (Ayarlar → Görünüm) ----
+     Tokenler rem: kök 16/18/20 px'te .small 13 / 14,625 / 16,25 px (13 px ×
+     1, 1,125, 1,25), girdi kökle aynı. "Sistem" (-apple-system-body)
+     Chromium'da geçersiz: kök 16 px kalır. Kök 16'nın altına inerse
+     (iOS'ta küçük metin boyutu) girdi yine 16 px: 12 px kökte .small 9,75. */
+  await sayfa.setViewportSize({ width: 375, height: 812 });
+  const yz = await sayfa.evaluate(async () => {
+    const o = {}, px = (el) => parseFloat(getComputedStyle(el).fontSize), kok = document.documentElement;
+    const s = document.createElement('span'); s.className = 'small'; const g = document.createElement('input'); g.type = 'text';
+    document.body.append(s, g);
+    const olc = () => px(kok) + '|' + px(s) + '|' + px(g);
+    o.olcek = ['normal', 'buyuk', 'cokbuyuk', 'sistem'].map((y) => { DA.setYazi(y); return olc(); }).join(';');
+    DA.setYazi('normal'); kok.style.fontSize = '12px'; o.altSinir = olc(); kok.style.fontSize = '';
+    s.remove(); g.remove();
+    /* ayar ekranından seçim: kökte işaret, kayıtta değer */
+    location.hash = 'daha'; DA.render(false);
+    const r = document.querySelector('#yaziSec input[value=cokbuyuk]');
+    if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
+    o.secim = (r ? kok.dataset.yazi + '|' + DA.state().ui.yazi : 'seçici yok');
+    /* sekme etiketi büyümez, tek satır; tarih + danışan alt alta (kesilmesin) */
+    location.hash = 'liste/ll'; DA.render(false);
+    const sek = Array.from(document.querySelectorAll('.tabs a'));
+    o.sekme = sek.length + '|' + sek.every((a) => px(a) === 11) + '|' + sek.every((a) => {
+      const rg = document.createRange(); rg.selectNodeContents(a.lastChild); return rg.getClientRects().length === 1; });
+    const ikili = () => { const k = document.querySelector('#app .grid2'); if (!k || k.children.length < 2) return 'ızgara yok';
+      const a = k.children[0].getBoundingClientRect(), b = k.children[1].getBoundingClientRect();
+      return Math.abs(a.top - b.top) < 1 ? 'yan yana' : b.top >= a.bottom ? 'alt alta' : 'üst üste'; };
+    o.izgaraBuyuk = ikili();
+    DA.setYazi('normal'); DA.render(false);
+    o.izgaraNormal = ikili();
+    return o;
+  });
+  await sayfa.setViewportSize({ width: 430, height: 930 });
+  uiEkle('Yazı boyutu: kök, ikincil metin ve girdi (Normal, Büyük, Çok büyük, Sistem)', '16|13|16;18|14.625|18;20|16.25|20;16|13|16', yz.olcek);
+  uiEkle('Yazı boyutu: kök 16 px altına inse de girdi 16 px', '12|9.75|16', yz.altSinir);
+  uiEkle('Yazı boyutu: Ayarlar’daki seçim uygulanıyor ve kaydediliyor', 'cokbuyuk|cokbuyuk', yz.secim);
+  uiEkle('Yazı boyutu: sekme etiketi 11 px, tek satır (Çok büyük)', '5|true|true', yz.sekme);
+  uiEkle('Yazı boyutu: yarım alanlar Çok büyükte alt alta, Normalde yan yana (375 px)', 'alt alta|yan yana', yz.izgaraBuyuk + '|' + yz.izgaraNormal);
+  uiEkle('Kayıt denetimi: geçersiz yazı boyutu atılır', 'yok|buyuk', await sayfa.evaluate(() =>
+    (DA.veriDenetle({ ui: { yazi: 'dev' } }).ui.yazi || 'yok') + '|' + DA.veriDenetle({ ui: { yazi: 'buyuk' } }).ui.yazi));
   uiEkle('Kayıt denetimi: yerel ayarlar', '{"bildirim":{"saat":"07:00"}}|{"bildirim":{}}', await sayfa.evaluate(() => {
     const a = DA.veriDenetle({ ui: { titresim: 'evet', bildirim: { takip: 'bir', saat: '07:00' } } }).ui;
     const b = DA.veriDenetle({ ui: { titresim: true, bildirim: { saat: '25:00' } } }).ui;
@@ -2109,6 +2150,10 @@ function ornekDurum(tema) {
        kcal 3·87 + 4·69 + 2·80 + 7·68 + 3·32 + 2·60 + 5·45 + 53 = 1667
        KH 27 + 30 + 105 + 18 + 30 = 210 · P 18 + 24 + 10 + 14 + 6 + 2 = 74
        Y 9 + 20 + 25 + 5 = 59 */
+  /* Değişim listesi önceden yüklenir: seçicinin karma seçenekleri ancak o
+     zaman geliyor. Yüklü olup olmaması önceki testlerin hangi ekranı
+     açtığına bağlıydı; "eksik grup önde" testi bu yüzden sıraya duyarlıydı. */
+  await sayfa.evaluate(() => DA.need(['degisim']));
   const ls = await sayfa.evaluate(() => {
     const S = DA.state(), ui = S.ui, o = {}, eski = DA.toast; DA.toast = () => {};
     const C = DA.liste.carp;
@@ -4667,13 +4712,18 @@ function ornekDurum(tema) {
   await sayfa.close();
 
   /* ---- 3. rota taraması ---- */
-  for (const tema of (TEK ? ['light'] : ['light', 'dark'])) {
-    const p = await tarayici.newPage({ viewport: { width: 430, height: 930 } });
+  /* Tam koşuda üçüncü geçiş: Çok büyük yazı, 375 px. Tokenler rem olunca
+     taşma en dar ekranda en büyük yazıda çıkar. */
+  const GECISLER = TEK ? [['light']] : [['light'], ['dark'], ['dark', 'cokbuyuk', 375]];
+  for (const [tema, yazi, en] of GECISLER) {
+    const ad = tema + (yazi ? '+' + yazi : '');
+    const p = await tarayici.newPage({ viewport: { width: en || 430, height: 930 } });
     const errs = [];
     p.on('console', (mm) => { if (mm.type() === 'error') errs.push(mm.text()); });
     p.on('pageerror', (e) => errs.push('PAGEERROR: ' + e.message));
     await p.goto(B, { waitUntil: 'networkidle' });
     await p.evaluate(ornekDurum, tema);
+    if (yazi) await p.evaluate(async (y) => { DA.setYazi(y); await DA.depoBekle(); }, yazi);
     let kotu = 0, tasma = 0;
     for (const r of ROTALAR) {
       await p.goto(B + r, { waitUntil: 'domcontentloaded' });
@@ -4693,18 +4743,18 @@ function ornekDurum(tema) {
       }));
       if (durum.cokme || durum.bos || durum.baslik == null) {
         kotu++;
-        sonuc.satir.push({ grup: 'rota', ad: tema + ' ' + (r || '(kök)'), bek: 'çalışan ekran',
+        sonuc.satir.push({ grup: 'rota', ad: ad + ' ' + (r || '(kök)'), bek: 'çalışan ekran',
           bul: durum.cokme ? 'çöktü' : durum.bos ? 'boş' : 'başlık yok', ok: false });
         sonuc.kaldi++;
       } else sonuc.gecti++;
       if (durum.tasma) {
         tasma++;
-        sonuc.satir.push({ grup: 'rota', ad: tema + ' ' + (r || '(kök)'), bek: 'yatay taşma yok', bul: 'taşma var', ok: false });
+        sonuc.satir.push({ grup: 'rota', ad: ad + ' ' + (r || '(kök)'), bek: 'yatay taşma yok', bul: 'taşma var', ok: false });
         sonuc.kaldi++;
       }
     }
-    errs.forEach((e) => { sonuc.satir.push({ grup: 'konsol', ad: tema, bek: 'hata yok', bul: e, ok: false }); sonuc.kaldi++; });
-    yaz('Rota (' + tema + '): ' + (ROTALAR.length - kotu) + '/' + ROTALAR.length +
+    errs.forEach((e) => { sonuc.satir.push({ grup: 'konsol', ad, bek: 'hata yok', bul: e, ok: false }); sonuc.kaldi++; });
+    yaz('Rota (' + ad + '): ' + (ROTALAR.length - kotu) + '/' + ROTALAR.length +
       ' · taşma ' + tasma + ' · konsol hatası ' + errs.length);
     await p.close();
   }

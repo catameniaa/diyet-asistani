@@ -164,6 +164,7 @@
           });
         }
       }
+      if (ui.yazi != null && !['normal', 'buyuk', 'cokbuyuk', 'sistem'].includes(ui.yazi)) delete ui.yazi;
       /* yerel uygulama ayarları (js/yerel.js) */
       if (ui.titresim != null && typeof ui.titresim !== 'boolean') delete ui.titresim;
       if (ui.bildirim != null) {
@@ -338,8 +339,16 @@
     const dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme:dark)').matches);
     const m = document.querySelector('meta[name=theme-color]');
     if (m) m.setAttribute('content', dark ? '#0a0807' : '#f6f1ed');
+    const y = DA.yazi();
+    if (y === 'normal') root.removeAttribute('data-yazi'); else root.setAttribute('data-yazi', y);
   };
   DA.setTheme = (t) => { state.ui.theme = t; DA.save(); DA.applyTheme(); };
+  /* Yazı boyutu: kök punto %100 / %112,5 / %125 ya da iOS Dinamik Yazı.
+     Gözü yorulan ya da telefonu uzaktan okuyan kullanıcı için; tema
+     uygulanırken birlikte uygulanır, açılışta da kayıttan gelir. */
+  DA.YAZI = [['normal', 'Normal'], ['buyuk', 'Büyük'], ['cokbuyuk', 'Çok büyük'], ['sistem', 'Sistem']];
+  DA.yazi = () => state.ui.yazi || 'normal';
+  DA.setYazi = (y) => { state.ui.yazi = y; DA.save(); DA.applyTheme(); };
   DA.applyTheme();
   if (window.matchMedia) matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { if (DA.theme() === 'auto') DA.applyTheme(); });
 

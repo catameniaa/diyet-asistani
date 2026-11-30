@@ -140,8 +140,13 @@ boşluk yazma.
 
 - **Tipografi:** `--t-xs:11px` · `--t-sm:13px` · `--t-md:15px` ·
   `--t-lg:18px` · `--t-xl:22px` · `--t-xxl:26px`. Her kademenin kendi
-  `--lh-*` ve `--ls-*` değeri var.
-- **Girdi alanları `--t-input:16px`** — bunun altına inme (iOS yakınlaştırma).
+  `--lh-*` ve `--ls-*` değeri var. Tokenler **rem** yazılır (`.8125rem` =
+  13 px, kök 16 px'te): Ayarlar → Görünüm → Yazı boyutu (Normal %100,
+  Büyük %112,5, Çok büyük %125, Sistem = iOS Dinamik Yazı) kök puntoyu
+  değiştirir. Yeni metin puntosu px yazılmaz; boşluk ve dokunma hedefi px
+  kalır. Tam koşu rotaları Çok büyük + 375 px'te de taşmaya tarar.
+- **Girdi alanları `--t-input:max(16px, 1rem)`** — 16 px'in altına inme (iOS
+  yakınlaştırma).
 - **Boşluk:** `--s-1:4px` … `--s-6:32px`.
 - **Dokunma hedefi en az 44px** (iOS kılavuzu, WCAG 2.2). Test bunu tarıyor.
 - **İki tema** — açık ve koyu. Her ikisi de test ediliyor; yeni renk

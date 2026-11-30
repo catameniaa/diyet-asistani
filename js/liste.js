@@ -353,8 +353,13 @@
     /* Bu öğünde eksik kalan grupların seçenekleri başta */
     const anaGrup = (e) => { const k2 = Object.keys(e.d).filter((g) => e.d[g] > 0); return k2.length ? k2[0] : ''; };
     const sira = (e) => (Object.keys(e.d).some((g) => eksik[g]) ? 0 : 1);
+    /* Eksik gruba dokunan seçenekler arasında fazladan grup getirmeyen önde.
+       Değişim listesi yüklenince karma seçenekler de geliyor ("½ et + 1,2
+       meyve + 1 yağ"); grup sırasına göre et önde olduğu için yalnız meyve
+       eksikken bu karma satır saf meyvenin önüne geçiyordu. */
+    const fazla = (e) => Object.keys(e.d).filter((g) => e.d[g] > 0 && !eksik[g]).length;
     const gk = gruplar().map((g) => g.k);
-    uygun.sort((a, b) => sira(a) - sira(b) || gk.indexOf(anaGrup(a)) - gk.indexOf(anaGrup(b)));
+    uygun.sort((a, b) => sira(a) - sira(b) || fazla(a) - fazla(b) || gk.indexOf(anaGrup(a)) - gk.indexOf(anaGrup(b)));
     const ozet = Object.keys(eksik).length
       ? 'Kalan: ' + esc(gruplar().filter((g) => eksik[g.k]).map((g) => miktar(eksik[g.k]) + ' ' + DA.trLower(kisa(g.k))).join(' · '))
       : (d.length ? 'Bu öğünün hedefi tamam.' : 'Bu öğün için planda hedef yok.');

@@ -46,8 +46,10 @@ değilken bile toplamın hedefe eşitlenmesi), çocuk persentil eğrisinin
 çizilmesi, aramanın tembel yüklenen kaynakları kapsaması.
 
 **4. Rota taraması** (`run.js`)
-65 rota iki temada açılır; çökme, boş ekran, eksik başlık, yatay taşma ve
-konsol hatası aranır.
+78 rota iki temada (430 px) açılır; çökme, boş ekran, eksik başlık, yatay
+taşma ve konsol hatası aranır. Tam koşuda üçüncü geçiş koyu tema, "Çok
+büyük" yazı (%125) ve 375 px: tokenler rem olduğu için taşma en dar ekranda
+en büyük yazıda çıkar.
 
 ## Yeni test eklemek
 

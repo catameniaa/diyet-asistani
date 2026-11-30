@@ -218,11 +218,16 @@
     const th = DA.theme();
     const themeSeg = '<div class="seg">' + DA.THEMES.map((t) =>
       '<label><input type="radio" name="theme" value="' + t[0] + '" data-change="theme"' + (th === t[0] ? ' checked' : '') + '><span>' + t[1] + '</span></label>').join('') + '</div>';
+    const yz = DA.yazi();
+    const yaziSeg = '<div class="seg" id="yaziSec">' + DA.YAZI.map((t) =>
+      '<label><input type="radio" name="yazi" value="' + t[0] + '" data-change="yazi"' + (yz === t[0] ? ' checked' : '') + '><span>' + t[1] + '</span></label>').join('') + '</div>';
 
     return {
       title: 'Ayarlar', tab: 'ana', back: 'ana',
       html: '<div class="sect">Görünüm</div><div class="card"><label class="fld"><span>Tema</span>' + themeSeg + '</label>' +
-        '<p class="muted tiny" style="margin:0">Otomatik seçilirse telefonunun görünüm ayarını izler.</p></div>' +
+        '<p class="muted tiny" style="margin:0">Otomatik seçilirse telefonunun görünüm ayarını izler.</p>' +
+        '<label class="fld mt"><span>Yazı boyutu</span>' + yaziSeg + '</label>' +
+        '<p class="muted tiny" style="margin:0">Sistem: iPhone’un metin boyutu ayarını izler (Ayarlar → Ekran ve Parlaklık → Metin Boyutu).</p></div>' +
         (DA.yerel ? DA.yerel.ayarKarti() : '') +
 
         '<div class="sect">Diyetisyen</div><div class="card">' +
@@ -347,6 +352,7 @@
   };
 
   DA.live.theme = (el) => { DA.setTheme(el.value); DA.toast('Tema: ' + (DA.THEMES.find((t) => t[0] === el.value) || [, ''])[1]); };
+  DA.live.yazi = (el) => { DA.setYazi(el.value); DA.toast('Yazı boyutu: ' + (DA.YAZI.find((t) => t[0] === el.value) || [, ''])[1]); };
   DA.forms.dyt = (f) => {
     const d = DA.formData(f);
     DA.state().profile.dyt = d.dyt.trim();
